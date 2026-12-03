@@ -1,0 +1,2203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ProxMock Nexus — Proxmox VE &amp; Dell iDRAC Control Plane</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/xterm@5.3.0/css/xterm.min.css" />
+<script src="https://cdn.jsdelivr.net/npm/xterm@5.3.0/lib/xterm.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xterm-addon-fit@0.8.0/lib/xterm-addon-fit.min.js"></script>
+<style>
+  :root {
+    --bg: #090d16;
+    --bg-elev: rgba(17, 24, 39, 0.78);
+    --bg-card: rgba(23, 32, 52, 0.68);
+    --border: rgba(148, 163, 184, 0.15);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #6366f1;
+    --secondary: #06b6d4;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --blur: 16px;
+    --radius: 14px;
+    --pad: 18px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body {
+    background: radial-gradient(circle at 15% 15%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 45%),
+                radial-gradient(circle at 85% 80%, color-mix(in srgb, var(--secondary) 16%, transparent), transparent 45%),
+                var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  .glass {
+    background: var(--bg-card);
+    backdrop-filter: blur(var(--blur));
+    -webkit-backdrop-filter: blur(var(--blur));
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+  .hidden { display: none !important; }
+  button {
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,0.06);
+    color: var(--text);
+    padding: 7px 11px;
+    border-radius: calc(var(--radius) - 4px);
+    font-weight: 600;
+    font-size: 12.5px;
+    transition: all 0.16s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+  button:hover { background: rgba(255,255,255,0.13); transform: translateY(-1px); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { filter: brightness(1.12); }
+  button.secondary { background: color-mix(in srgb, var(--secondary) 22%, transparent); border-color: var(--secondary); color: #fff; }
+  button.warning { background: rgba(245, 158, 11, 0.18); border-color: rgba(245, 158, 11, 0.5); color: #fcd34d; }
+  button.danger { background: rgba(239, 68, 68, 0.18); border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; }
+  button.danger:hover { background: rgba(239, 68, 68, 0.32); }
+  button.success { background: rgba(16, 185, 129, 0.18); border-color: rgba(16, 185, 129, 0.5); color: #6ee7b7; }
+  input, select, textarea {
+    background: rgba(15, 23, 42, 0.8);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 9px 12px;
+    border-radius: calc(var(--radius) - 4px);
+    font-size: 13px;
+    width: 100%;
+    outline: none;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+
+  #login-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .login-box { width: 100%; max-width: 410px; padding: 32px; box-shadow: 0 25px 60px rgba(0,0,0,0.55); }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
+    border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.3px;
+    background: rgba(255,255,255,0.08); border: 1px solid var(--border);
+  }
+  .badge.err { background: rgba(239,68,68,0.18); border-color: rgba(239,68,68,0.45); color: #fca5a5; }
+  .badge.ok { background: rgba(16,185,129,0.16); border-color: rgba(16,185,129,0.4); color: #6ee7b7; }
+  .badge.warn { background: rgba(245,158,11,0.18); border-color: rgba(245,158,11,0.45); color: #fcd34d; }
+  .ip-chip {
+    display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px;
+    border-radius: 6px; font-size: 11.5px; font-weight: 700; font-family: "JetBrains Mono", ui-monospace, monospace;
+    background: rgba(6, 182, 212, 0.16); border: 1px solid rgba(6, 182, 212, 0.45); color: #67e8f9;
+    cursor: pointer; text-decoration: none;
+  }
+  .ip-chip:hover { background: rgba(6, 182, 212, 0.28); }
+  .port-chip {
+    display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 5px;
+    font-size: 10.5px; font-weight: 700; background: rgba(16,185,129,0.18);
+    border: 1px solid rgba(16,185,129,0.45); color: #6ee7b7; text-decoration: none;
+  }
+  .port-chip:hover { background: rgba(16,185,129,0.32); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .dot.on { background: var(--success); box-shadow: 0 0 8px var(--success); }
+  .dot.off { background: var(--danger); }
+  .dot.warn { background: var(--warning); }
+
+  .app-shell { display: grid; grid-template-columns: 266px 1fr; min-height: 100vh; }
+  .sidebar {
+    background: var(--bg-elev);
+    backdrop-filter: blur(var(--blur));
+    border-right: 1px solid var(--border);
+    padding: 20px 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .nav-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 13px; border-radius: calc(var(--radius) - 3px);
+    color: var(--muted); font-weight: 600; font-size: 13px; cursor: pointer;
+    margin-bottom: 4px; transition: all 0.15s ease;
+  }
+  .nav-item:hover { background: rgba(255,255,255,0.06); color: var(--text); }
+  .nav-item.active {
+    background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 28%, transparent), transparent);
+    border-left: 3px solid var(--accent);
+    color: #fff;
+  }
+  .main { padding: 24px 26px; max-width: 1680px; width: 100%; margin: 0 auto; }
+  .topbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 22px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 20px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 18px; margin-bottom: 20px; }
+  .card { padding: var(--pad); }
+  .stat-val { font-size: 25px; font-weight: 800; margin: 6px 0 4px; }
+  .bar-bg { height: 7px; background: rgba(255,255,255,0.08); border-radius: 99px; overflow: hidden; margin-top: 8px; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--secondary)); border-radius: 99px; transition: width 0.4s ease; }
+  .spark { width: 100%; height: 34px; margin-top: 8px; display: block; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; padding: 10px 9px; border-bottom: 1px solid var(--border); }
+  td { padding: 9px 9px; border-bottom: 1px solid rgba(255,255,255,0.05); vertical-align: middle; }
+  tr:hover td { background: rgba(255,255,255,0.03); }
+
+  .terminal {
+    background: #05080f;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    color: #38bdf8;
+    max-height: 310px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    line-height: 1.5;
+  }
+
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(2, 6, 23, 0.78); backdrop-filter: blur(6px);
+    display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px;
+  }
+  .modal { width: 100%; max-width: 600px; padding: 24px; max-height: 90vh; overflow-y: auto; }
+  .check-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; font-size: 13px; }
+  .check-row input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+
+  #term-drawer {
+    position: fixed; left: 20px; right: 20px; bottom: 16px; height: 420px;
+    background: #060a12; border: 1px solid var(--secondary); border-radius: 14px;
+    box-shadow: 0 24px 70px rgba(0,0,0,0.85); z-index: 70;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  #term-drawer.maximized { top: 16px; height: auto; }
+  .term-header {
+    background: #0f172a; padding: 9px 14px; border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  }
+  #xterm-mount { flex: 1; padding: 8px; background: #05080f; overflow: hidden; }
+
+  #toast-banner {
+    position: fixed; top: 18px; right: 18px; z-index: 80;
+    padding: 12px 16px; border-radius: 12px;
+    background: rgba(15, 23, 42, 0.96); border: 1px solid var(--secondary);
+    color: #fff; font-size: 13px; font-weight: 600;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.55);
+  }
+
+  @media (max-width: 920px) {
+    .app-shell { grid-template-columns: 1fr; }
+    .sidebar { border-right: none; border-bottom: 1px solid var(--border); }
+  }
+</style>
+</head>
+<body>
+
+<div id="toast-banner" class="hidden"></div>
+
+<!-- LOGIN SCREEN -->
+<div id="login-screen">
+  <div class="glass login-box">
+    <div class="badge" style="margin-bottom:14px;"><span class="dot on"></span> INFRASTRUCTURE CONTROL PLANE</div>
+    <h1 id="login-title" style="font-size:24px;font-weight:800;margin-bottom:6px;">ProxMock Nexus</h1>
+    <p style="color:var(--muted);font-size:13px;margin-bottom:22px;">Sign in to manage Proxmox VE (192.168.1.150) and Dell iDRAC (192.168.1.196).</p>
+    <div style="margin-bottom:14px;">
+      <label>Username</label>
+      <input id="login-user" type="text" value="admin" placeholder="Enter username" />
+    </div>
+    <div style="margin-bottom:18px;">
+      <label>Password</label>
+      <input id="login-pass" type="password" value="admin123" placeholder="Enter password" onkeydown="if(event.key==='Enter')login()" />
+    </div>
+    <button class="primary" style="width:100%;justify-content:center;padding:11px;" onclick="login()">Sign In</button>
+    <p id="login-err" style="color:#fca5a5;font-size:12px;margin-top:10px;"></p>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app-shell" class="app-shell hidden">
+  <aside class="sidebar">
+    <div>
+      <div style="padding:6px 10px 18px;border-bottom:1px solid var(--border);margin-bottom:14px;">
+        <div style="display:flex;align-items:center;gap:8px;font-weight:800;font-size:17px;">
+          <span style="width:12px;height:12px;border-radius:4px;background:linear-gradient(135deg,var(--accent),var(--secondary));display:inline-block;"></span>
+          <span id="brand-title">ProxMock Nexus</span>
+        </div>
+        <div id="brand-sub" style="font-size:11px;color:var(--muted);margin-top:4px;">OliversNAS Datacenter</div>
+      </div>
+
+      <div class="nav-item active" data-tab="overview" onclick="switchTab('overview', this)"><span>Command Center</span><span class="badge" id="nav-guest-count">0</span></div>
+      <div class="nav-item" data-tab="guests" onclick="switchTab('guests', this)"><span>All VMs &amp; LXCs</span><span>⚡</span></div>
+      <div class="nav-item" data-tab="storage" onclick="switchTab('storage', this)"><span>Storage, ZFS &amp; Templates</span><span>💾</span></div>
+      <div class="nav-item" data-tab="idrac" onclick="switchTab('idrac', this)"><span>Dell iDRAC Control</span><span class="dot on" id="nav-idrac-dot"></span></div>
+      <div class="nav-item" data-tab="logs" id="nav-logs" onclick="switchTab('logs', this)"><span>Logs &amp; Audit Trail</span><span class="badge err" id="nav-err-count">0</span></div>
+      <div class="nav-item" data-tab="updates" onclick="switchTab('updates', this)"><span>Updates &amp; Repositories</span><span class="badge" id="nav-upd-count">0</span></div>
+      <div class="nav-item" data-tab="users" id="nav-users" onclick="switchTab('users', this)"><span>Users &amp; Permissions</span><span>🔐</span></div>
+      <div class="nav-item" data-tab="customize" id="nav-customize" onclick="switchTab('customize', this)"><span>Studio, WoL &amp; Alerts</span><span>🎨</span></div>
+    </div>
+
+    <div style="border-top:1px solid var(--border);padding-top:14px;">
+      <div style="font-size:12px;font-weight:700;" id="current-user-name">Administrator</div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:10px;" id="current-user-role">Role: Admin</div>
+      <button class="danger" style="width:100%;justify-content:center;" onclick="logout()">Sign Out</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <h2 id="page-heading" style="font-size:22px;font-weight:800;">Command Center</h2>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;">
+          <span class="badge" id="pve-conn-badge"><span class="dot warn"></span> Connecting Proxmox...</span>
+          <span class="badge" id="idrac-conn-badge"><span class="dot warn"></span> Connecting iDRAC...</span>
+          <span class="badge" id="pve-ver-badge">PVE 9.3.1</span>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <button id="btn-sync-now" onclick="refreshAll(true)">↻ Sync Now</button>
+        <button id="btn-host-shell" class="secondary" onclick="openEmbeddedTerminal('node', 0, STATE.node)">&gt;_ Host Shell</button>
+        <button id="btn-host-reboot" class="warning" onclick="openHostPowerModal('reboot')">↻ Reboot Server</button>
+        <button id="btn-host-shutdown" class="danger" onclick="openHostPowerModal('shutdown')">⏻ Shut Down Server</button>
+      </div>
+    </div>
+
+    <!-- TAB 1: OVERVIEW -->
+    <section id="tab-overview">
+      <div class="grid-4">
+        <div class="glass card">
+          <div style="font-size:12px;color:var(--muted);">Host CPU Utilization</div>
+          <div class="stat-val" id="stat-cpu">0%</div>
+          <div style="font-size:12px;color:var(--muted);" id="stat-uptime">Uptime: --</div>
+          <svg id="spark-cpu" class="spark" viewBox="0 0 180 34" preserveAspectRatio="none"></svg>
+        </div>
+        <div class="glass card">
+          <div style="font-size:12px;color:var(--muted);">Host Memory (RAM)</div>
+          <div class="stat-val" id="stat-ram">0 / 0 GB</div>
+          <div style="font-size:12px;color:var(--muted);" id="stat-ram-pct">0% allocated</div>
+          <svg id="spark-ram" class="spark" viewBox="0 0 180 34" preserveAspectRatio="none"></svg>
+        </div>
+        <div class="glass card">
+          <div style="font-size:12px;color:var(--muted);">Network Throughput</div>
+          <div class="stat-val" id="stat-net">0.0 / 0.0 MB/s</div>
+          <div style="font-size:12px;color:var(--muted);">Live RX / TX across guests</div>
+          <svg id="spark-net" class="spark" viewBox="0 0 180 34" preserveAspectRatio="none"></svg>
+        </div>
+        <div class="glass card">
+          <div style="font-size:12px;color:var(--muted);">Workloads &amp; Dell iDRAC</div>
+          <div class="stat-val" id="stat-guests">0 / 0 Active</div>
+          <div style="font-size:12px;color:var(--muted);" id="stat-idrac">iDRAC: -- W • --°C</div>
+          <div class="bar-bg"><div class="bar-fill" id="bar-guests" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="glass card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;">
+            <h3 style="font-size:15px;">Quick App Launchers</h3>
+            <button onclick="switchTab('customize', document.querySelector('[data-tab=customize]'))">+ Edit Shortcuts</button>
+          </div>
+          <div id="bookmarks-bar" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+        </div>
+        <div class="glass card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;">
+            <h3 style="font-size:15px;">Wake-on-LAN (LAN Devices)</h3>
+            <button onclick="switchTab('customize', document.querySelector('[data-tab=customize]'))">+ Add Device</button>
+          </div>
+          <div id="wol-bar" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="glass card">
+          <h3 style="font-size:15px;margin-bottom:12px;">Storage Pools (OliversNAS)</h3>
+          <div id="storage-list"></div>
+        </div>
+        <div class="glass card">
+          <h3 style="font-size:15px;margin-bottom:12px;">Proxmox Host Services</h3>
+          <div id="host-services-list" style="max-height:240px;overflow-y:auto;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: ALL VMS & LXCS -->
+    <section id="tab-guests" class="hidden">
+      <div class="glass card">
+        <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:14px;">
+          <div style="display:flex;gap:10px;flex:1;min-width:260px;">
+            <input id="guest-search" type="text" placeholder="Filter by VMID, name, or IP address..." oninput="renderGuests()" />
+            <select id="guest-filter" style="max-width:170px;" onchange="renderGuests()">
+              <option value="all">All Workloads</option>
+              <option value="qemu">QEMU VMs</option>
+              <option value="lxc">LXC Containers</option>
+              <option value="running">Running Only</option>
+              <option value="stopped">Stopped Only</option>
+            </select>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <button class="primary" id="btn-new-lxc" onclick="openCreateLxcModal()">+ New Container</button>
+            <button class="secondary" id="btn-show-all-ips" onclick="fetchAllGuestIPs()">🌐 Show All IPs</button>
+            <button onclick="loadBackups()">↻ Check Backups</button>
+          </div>
+        </div>
+
+        <div id="bulk-bar" class="hidden" style="padding:10px 14px;border-radius:10px;background:rgba(99,102,241,0.16);border:1px solid var(--accent);margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <strong style="font-size:13px;" id="bulk-count-label">0 selected</strong>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="success" onclick="bulkGuestAction('start')">▶ Start Selected</button>
+            <button class="primary" onclick="bulkGuestAction('reboot')">↻ Restart Selected</button>
+            <button class="danger" onclick="bulkGuestAction('shutdown')">⏻ Shut Down Selected</button>
+            <button onclick="clearSelection()">Clear</button>
+          </div>
+        </div>
+
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:30px;"><input type="checkbox" id="select-all-guests" style="width:15px;height:15px;" onchange="toggleSelectAll(this.checked)" /></th>
+                <th>VMID</th>
+                <th>Name</th>
+                <th>Type</th>
+                <th>Status</th>
+                <th>IP &amp; Open Ports</th>
+                <th>Last Backup</th>
+                <th>Resources</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="guests-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: STORAGE, ZFS & TEMPLATES -->
+    <section id="tab-storage" class="hidden">
+      <div class="grid-2">
+        <div class="glass card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <h3 style="font-size:15px;">ZFS Pools &amp; Physical Drive SMART Health</h3>
+            <button onclick="loadStorageAndDisks()">↻ Refresh Disks</button>
+          </div>
+          <div id="zfs-pools-list" style="margin-bottom:14px;"></div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr><th>Device</th><th>Model</th><th>Size</th><th>Temp</th><th>SMART</th></tr></thead>
+              <tbody id="disks-tbody"><tr><td colspan="5" style="color:var(--muted);">Loading drives...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="glass card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <h3 style="font-size:15px;">LXC Templates &amp; ISOs</h3>
+            <button onclick="loadTemplates()">↻ Refresh Templates</button>
+          </div>
+          <div style="display:grid;grid-template-columns:130px 1fr auto;gap:8px;margin-bottom:12px;">
+            <select id="tpl-dl-storage"></select>
+            <select id="tpl-dl-name"></select>
+            <button class="primary" onclick="downloadTemplate()">⬇ Download</button>
+          </div>
+          <div style="overflow-x:auto;max-height:310px;">
+            <table>
+              <thead><tr><th>Storage</th><th>Type</th><th>File</th><th>Size</th></tr></thead>
+              <tbody id="templates-tbody"><tr><td colspan="4" style="color:var(--muted);">Loading templates...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: IDRAC CONTROL -->
+    <section id="tab-idrac" class="hidden">
+      <div class="grid-4">
+        <div class="glass card">
+          <div style="font-size:12px;color:var(--muted);">Chassis Power State</div>
+          <div class="stat-val" id="idrac-power-state">On</div>
+          <div style="font-size:12px;color:var(--muted);" id="idrac-model">Dell PowerEdge</div>
+        </div>
+        <div class="glass card">
+          <div style="font-size:12px;color:var(--muted);">System Power Draw</div>
+          <div class="stat-val" id="idrac-watts">-- W</div>
+          <div style="font-size:12px;color:var(--muted);" id="idrac-bios">BIOS --</div>
+        </div>
+        <div class="glass card">
+          <div style="font-size:12px;color:var(--muted);">Service Tag / SKU</div>
+          <div class="stat-val" id="idrac-tag">--</div>
+          <div style="font-size:12px;color:var(--muted);" id="idrac-health">Health: --</div>
+        </div>
+        <div class="glass card">
+          <div style="font-size:12px;color:var(--muted);">Chassis Identify LED</div>
+          <div class="stat-val" id="idrac-led">Off</div>
+          <div style="display:flex;gap:6px;margin-top:6px;">
+            <button class="idrac-ctrl-btn" onclick="setIdracLed('Blinking')">Blink LED</button>
+            <button class="idrac-ctrl-btn" onclick="setIdracLed('Off')">Off</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass card" style="margin-bottom:18px;">
+        <h3 style="font-size:15px;margin-bottom:10px;">Out-of-Band Hardware Power Actions (192.168.1.196)</h3>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;">
+          <button class="success idrac-ctrl-btn" onclick="idracPower('On')">▶ Power On</button>
+          <button class="secondary idrac-ctrl-btn" onclick="idracPower('GracefulShutdown')">⏻ Graceful OS Shutdown</button>
+          <button class="primary idrac-ctrl-btn" onclick="idracPower('ForceRestart')">↻ Force Hard Reset</button>
+          <button class="warning idrac-ctrl-btn" onclick="idracPower('PowerCycle')">⚡ Cold Power Cycle</button>
+          <button class="danger idrac-ctrl-btn" onclick="idracPower('ForceOff')">⏹ Force Power Off</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="glass card">
+          <h3 style="font-size:15px;margin-bottom:10px;">Thermal Sensors &amp; Power Supplies</h3>
+          <div id="idrac-psus" style="margin-bottom:10px;"></div>
+          <div id="idrac-temps"></div>
+        </div>
+        <div class="glass card">
+          <h3 style="font-size:15px;margin-bottom:10px;">Cooling Fans &amp; Hardware Event Log (SEL)</h3>
+          <div id="idrac-fans" style="margin-bottom:12px;"></div>
+          <div id="idrac-sel" style="max-height:200px;overflow-y:auto;font-size:12px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: ERROR LOGS & AUDIT TRAIL -->
+    <section id="tab-logs" class="hidden">
+      <div class="glass card" style="margin-bottom:18px;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
+          <div>
+            <h3 style="font-size:16px;">Proxmox Error Logs, Task History &amp; Audit Trail</h3>
+            <p style="font-size:12px;color:var(--muted);margin-top:3px;">Inspect failed Proxmox tasks, node syslog, and ProxMock user audit history.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button onclick="loadLogs()">↻ Refresh Logs</button>
+            <button class="secondary" onclick="exportLogs()">⬇ Export Logs (.txt)</button>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+          <select id="log-view-mode" style="max-width:250px;" onchange="renderLogs()">
+            <option value="errors">Failed Tasks &amp; Errors Only</option>
+            <option value="audit">ProxMock Audit Trail (User Actions)</option>
+            <option value="tasks">All Proxmox Tasks (Last 60)</option>
+            <option value="syslog">Node Syslog Output</option>
+            <option value="app">ProxMock System Log</option>
+          </select>
+          <input id="log-search" type="text" style="flex:1;min-width:220px;" placeholder="Filter logs by keyword, username, VMID, or error message..." oninput="renderLogs()" />
+        </div>
+
+        <div id="logs-table-wrap" style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Source / Action</th>
+                <th>User</th>
+                <th>Status / Target</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody id="logs-tbody"></tbody>
+          </table>
+        </div>
+
+        <div id="logs-raw-wrap" class="hidden">
+          <div class="terminal" id="logs-raw-terminal" style="max-height:420px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: UPDATES & REPO REPAIR -->
+    <section id="tab-updates" class="hidden">
+      <div class="glass card" style="margin-bottom:18px;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;">
+          <div>
+            <h3 style="font-size:16px;">Proxmox VE Package &amp; Repository Manager</h3>
+            <p style="font-size:12px;color:var(--muted);margin-top:3px;" id="upd-pve-ver">Checking pveversion...</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="secondary upd-ctrl-btn" onclick="fixRepos()">🛠 Switch to No-Subscription Repos</button>
+            <button class="upd-ctrl-btn" onclick="runUpdates()">↻ Refresh Package Database</button>
+            <button onclick="loadUpdates()">Refresh Status</button>
+          </div>
+        </div>
+        <div id="repo-warning" class="hidden" style="padding:12px;border-radius:10px;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.4);font-size:12.5px;margin-bottom:14px;">
+          ⚠ <strong>Enterprise Repository Enabled:</strong> Without a paid Proxmox subscription key, updating the package database exits with code 100. Click <strong>Switch to No-Subscription Repos</strong> to resolve it.
+        </div>
+        <div style="margin-bottom:14px;">
+          <strong style="font-size:13px;">Available Package Updates (<span id="upd-count-label">0</span>):</strong>
+          <div id="upd-pkg-list" style="margin-top:8px;max-height:170px;overflow-y:auto;font-size:12px;color:var(--muted);"></div>
+        </div>
+        <label>APT Task Output</label>
+        <div class="terminal" id="apt-terminal">Ready. Click "Switch to No-Subscription Repos" or "Refresh Package Database".</div>
+      </div>
+    </section>
+
+    <!-- TAB 7: USERS & PERMISSIONS -->
+    <section id="tab-users" class="hidden">
+      <div class="grid-2">
+        <div class="glass card">
+          <h3 style="font-size:15px;margin-bottom:12px;">Create User Account &amp; Set Permissions</h3>
+          <div style="display:grid;grid-template-columns:1fr 1fr 130px;gap:8px;margin-bottom:10px;">
+            <input id="new-u-name" placeholder="Username" />
+            <input id="new-u-pass" type="password" placeholder="Password" />
+            <select id="new-u-role" onchange="applyRolePresetToForm('new', this.value)">
+              <option value="Operator">Operator</option>
+              <option value="Viewer">Viewer</option>
+              <option value="Admin">Admin</option>
+            </select>
+          </div>
+
+          <div style="background:rgba(15,23,42,0.55);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:12px;">
+            <div style="font-size:11.5px;color:var(--muted);font-weight:700;margin-bottom:4px;">ACCOUNT PERMISSIONS</div>
+            <div class="check-row"><input id="new-p-console" type="checkbox" checked /><span>Open VM/LXC Consoles &amp; Host Shell</span></div>
+            <div class="check-row"><input id="new-p-guests" type="checkbox" checked /><span>Start, Restart &amp; Shut Down VMs/LXCs</span></div>
+            <div class="check-row"><input id="new-p-edit" type="checkbox" checked /><span>Edit VM/LXC CPU, RAM, Boot &amp; Notes</span></div>
+            <div class="check-row"><input id="new-p-create" type="checkbox" checked /><span>Create LXC Containers &amp; Download Templates</span></div>
+            <div class="check-row"><input id="new-p-backups" type="checkbox" checked /><span>Trigger VM/LXC Backups</span></div>
+            <div class="check-row"><input id="new-p-host" type="checkbox" /><span>Reboot Server, Restart Services &amp; Wake-on-LAN</span></div>
+            <div class="check-row"><input id="new-p-idrac" type="checkbox" checked /><span>Dell iDRAC Power &amp; LED Control</span></div>
+            <div class="check-row"><input id="new-p-updates" type="checkbox" /><span>Manage APT Updates &amp; Repositories</span></div>
+            <div class="check-row"><input id="new-p-logs" type="checkbox" checked /><span>View Logs &amp; Audit Trail</span></div>
+            <div class="check-row"><input id="new-p-settings" type="checkbox" /><span>Manage Users, Passwords &amp; Config</span></div>
+          </div>
+
+          <button class="primary" onclick="createUser()">+ Create User Account</button>
+
+          <h4 style="font-size:14px;margin:22px 0 10px;">Existing Users</h4>
+          <table>
+            <thead><tr><th>User</th><th>Role</th><th>Console</th><th>Actions</th></tr></thead>
+            <tbody id="users-tbody"></tbody>
+          </table>
+
+          <h4 style="font-size:14px;margin:20px 0 10px;">Change Account Password</h4>
+          <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;">
+            <input id="pw-target" placeholder="Username (e.g., admin)" value="admin" />
+            <input id="pw-new" type="password" placeholder="New password" />
+            <button class="secondary" onclick="changePassword()">Update Password</button>
+          </div>
+        </div>
+
+        <div class="glass card">
+          <h3 style="font-size:15px;margin-bottom:12px;">Proxmox &amp; Dell iDRAC Backend Credentials</h3>
+          <div style="margin-bottom:10px;"><label>Proxmox VE URL</label><input id="cfg-pve-url" /></div>
+          <div style="margin-bottom:10px;"><label>Proxmox Node Name</label><input id="cfg-pve-node" /></div>
+          <div style="margin-bottom:10px;"><label>Proxmox API Token ID</label><input id="cfg-pve-tid" /></div>
+          <div style="margin-bottom:14px;"><label>Proxmox API Token Secret</label><input id="cfg-pve-sec" type="password" /></div>
+          <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
+          <div style="margin-bottom:10px;"><label>Dell iDRAC URL</label><input id="cfg-idrac-url" /></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
+            <div><label>iDRAC Username</label><input id="cfg-idrac-user" /></div>
+            <div><label>iDRAC Password</label><input id="cfg-idrac-pass" type="password" /></div>
+          </div>
+          <button class="primary" onclick="saveBackendConfig()">Save &amp; Apply Connections</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 8: STUDIO, WOL & ALERTS -->
+    <section id="tab-customize" class="hidden">
+      <div class="grid-2">
+        <div class="glass card">
+          <h3 style="font-size:15px;margin-bottom:12px;">Appearance, Themes &amp; Alerts</h3>
+          <div style="margin-bottom:10px;"><label>Dashboard Title</label><input id="ui-title" oninput="previewUI()" /></div>
+          <div style="margin-bottom:10px;"><label>Datacenter Subtitle</label><input id="ui-sub" oninput="previewUI()" /></div>
+          <div style="margin-bottom:10px;">
+            <label>Theme Preset</label>
+            <select id="ui-preset" onchange="applyPreset(this.value)">
+              <option value="obsidian">Obsidian Glass (Default)</option>
+              <option value="proxmox">Proxmox Ember Orange</option>
+              <option value="cyber">Midnight Cyberpunk</option>
+              <option value="emerald">Matrix Emerald</option>
+              <option value="oled">Pure Pitch OLED</option>
+            </select>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+            <div><label>Primary Accent Color</label><input id="ui-accent" type="color" style="height:38px;padding:3px;" oninput="previewUI()" /></div>
+            <div><label>Secondary Glow Color</label><input id="ui-secondary" type="color" style="height:38px;padding:3px;" oninput="previewUI()" /></div>
+          </div>
+          <div style="margin-bottom:10px;">
+            <label>Glassmorphism Blur (<span id="blur-val">16</span>px) &amp; Corner Radius (<span id="rad-val">14</span>px)</label>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <input id="ui-blur" type="range" min="0" max="32" value="16" oninput="document.getElementById('blur-val').textContent=this.value;previewUI()" />
+              <input id="ui-radius" type="range" min="4" max="26" value="14" oninput="document.getElementById('rad-val').textContent=this.value;previewUI()" />
+            </div>
+          </div>
+          <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
+          <h4 style="font-size:14px;margin-bottom:8px;">Discord / Webhook Alerts</h4>
+          <div class="check-row"><input id="alert-enabled" type="checkbox" /><span>Enable Automatic Alerts (Unexpected Stops &amp; High Storage)</span></div>
+          <div style="display:grid;grid-template-columns:1fr 110px;gap:8px;margin-bottom:10px;">
+            <div><label>Webhook URL (Discord / Slack / Custom)</label><input id="alert-url" placeholder="https://discord.com/api/webhooks/..." /></div>
+            <div><label>Storage %</label><input id="alert-thresh" type="number" min="50" max="99" value="85" /></div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="primary" onclick="saveBackendConfig()">Save Theme &amp; Alerts</button>
+            <button class="secondary" onclick="testWebhookAlert()">🔔 Send Test Alert</button>
+          </div>
+        </div>
+
+        <div class="glass card">
+          <h3 style="font-size:15px;margin-bottom:12px;">Quick App Launchers &amp; Wake-on-LAN Devices</h3>
+          <label>Quick App Launchers</label>
+          <div style="display:grid;grid-template-columns:1fr 1.4fr auto;gap:8px;margin-bottom:8px;">
+            <input id="bm-name" placeholder="App Name (e.g., Pi-hole)" />
+            <input id="bm-url" placeholder="URL (e.g., http://192.168.1.50/admin)" />
+            <button class="secondary" onclick="addBookmark()">+ Add</button>
+          </div>
+          <div id="bm-manage-list" style="max-height:110px;overflow-y:auto;font-size:12.5px;margin-bottom:12px;"></div>
+
+          <label>Wake-on-LAN Devices (LAN Magic Packets)</label>
+          <div style="display:grid;grid-template-columns:1fr 1.3fr auto;gap:8px;margin-bottom:8px;">
+            <input id="wol-name" placeholder="Device (e.g., Gaming PC)" />
+            <input id="wol-mac" placeholder="MAC (AA:BB:CC:DD:EE:FF)" />
+            <button class="secondary" onclick="addWolDevice()">+ Add</button>
+          </div>
+          <div id="wol-manage-list" style="max-height:110px;overflow-y:auto;font-size:12.5px;margin-bottom:12px;"></div>
+
+          <hr style="border:none;border-top:1px solid var(--border);margin:12px 0;" />
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+            <div><label>Live Auto-Sync Interval (Sec)</label><input id="be-poll" type="number" min="5" max="60" value="10" /></div>
+            <div style="padding-top:20px;"><div class="check-row"><input id="be-ssl" type="checkbox" /><span>Strict TLS</span></div></div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="primary" onclick="saveBackendConfig()">Save All Settings</button>
+            <button onclick="exportConfigBackup()">⬇ Backup Config JSON</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- BUILT-IN TERMINAL DRAWER -->
+<div id="term-drawer" class="hidden">
+  <div class="term-header">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <span class="dot on"></span>
+      <strong id="term-title" style="font-size:13px;">Embedded Terminal</strong>
+      <span class="badge" id="term-status">Connecting...</span>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button onclick="popOutCurrentTerminal()">Pop Out ↗</button>
+      <button onclick="document.getElementById('term-drawer').classList.toggle('maximized');if(TERM_FIT)TERM_FIT.fit();">⛶ Maximize</button>
+      <button class="danger" onclick="closeEmbeddedTerminal()">✕ Close</button>
+    </div>
+  </div>
+  <div id="xterm-mount"></div>
+</div>
+
+<!-- QUICK LXC CREATOR MODAL -->
+<div id="create-lxc-modal" class="modal-backdrop hidden">
+  <div class="glass modal">
+    <h3 style="font-size:18px;font-weight:800;margin-bottom:4px;">Create New LXC Container</h3>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:14px;">Deploy a new unprivileged container on OliversNAS and auto-add it to ProxMock.</p>
+    <div style="display:grid;grid-template-columns:120px 1fr;gap:10px;margin-bottom:10px;">
+      <div><label>VMID</label><input id="lxc-new-id" type="number" min="100" /></div>
+      <div><label>Hostname</label><input id="lxc-new-host" placeholder="e.g., nginx-proxy" /></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:10px;margin-bottom:10px;">
+      <div><label>Downloaded OS Template</label><select id="lxc-new-tpl"></select></div>
+      <div><label>RootFS Storage</label><select id="lxc-new-store"></select></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:10px;">
+      <div><label>CPU Cores</label><input id="lxc-new-cores" type="number" min="1" value="1" /></div>
+      <div><label>Memory (MB)</label><input id="lxc-new-mem" type="number" min="128" step="128" value="512" /></div>
+      <div><label>Root Password</label><input id="lxc-new-pass" type="password" placeholder="Min 5 chars" /></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+      <div><label>IPv4 CIDR (or dhcp)</label><input id="lxc-new-ip" value="dhcp" placeholder="192.168.1.210/24 or dhcp" /></div>
+      <div><label>Gateway (if static)</label><input id="lxc-new-gw" placeholder="192.168.1.1" /></div>
+    </div>
+    <div class="check-row" style="margin-bottom:14px;"><input id="lxc-new-start" type="checkbox" checked /><span>Start container immediately after creation</span></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;">
+      <button onclick="document.getElementById('create-lxc-modal').classList.add('hidden')">Cancel</button>
+      <button class="primary" onclick="executeCreateLxc()">Create Container</button>
+    </div>
+  </div>
+</div>
+
+<!-- VM / LXC SETTINGS & NETWORK MODAL -->
+<div id="guest-cfg-modal" class="modal-backdrop hidden">
+  <div class="glass modal">
+    <h3 id="gcfg-title" style="font-size:18px;font-weight:800;margin-bottom:4px;">Workload Settings</h3>
+    <p id="gcfg-sub" style="font-size:12px;color:var(--muted);margin-bottom:14px;">Configure CPU, memory, boot options, and inspect network IPs.</p>
+
+    <div style="background:rgba(15,23,42,0.6);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:14px;">
+      <div style="font-size:11.5px;color:var(--muted);font-weight:700;margin-bottom:6px;">NETWORK INTERFACES &amp; IP ADDRESSES</div>
+      <div id="gcfg-net-list" style="font-size:12.5px;">Loading interfaces...</div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:12px;">
+      <div><label>CPU Cores</label><input id="gcfg-cores" type="number" min="1" max="128" /></div>
+      <div><label>Memory (MB)</label><input id="gcfg-mem" type="number" min="64" step="64" /></div>
+      <div id="gcfg-swap-wrap"><label>Swap (MB)</label><input id="gcfg-swap" type="number" min="0" step="64" /></div>
+    </div>
+
+    <div style="display:flex;gap:20px;flex-wrap:wrap;margin-bottom:12px;">
+      <div class="check-row"><input id="gcfg-onboot" type="checkbox" /><span>Start at Host Boot</span></div>
+      <div class="check-row"><input id="gcfg-protect" type="checkbox" /><span>Protection Mode</span></div>
+    </div>
+
+    <div style="margin-bottom:14px;">
+      <label>Notes / Description</label>
+      <textarea id="gcfg-desc" rows="3" placeholder="Add notes, web UI URL, or port numbers..."></textarea>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+      <button class="danger" id="gcfg-kill-btn" onclick="forceStopCurrentGuest()">⏹ Force Stop (Kill)</button>
+      <div style="display:flex;gap:8px;">
+        <button onclick="document.getElementById('guest-cfg-modal').classList.add('hidden')">Close</button>
+        <button class="primary" id="gcfg-save-btn" onclick="saveGuestConfig()">Save Settings</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT USER PERMISSIONS MODAL -->
+<div id="perm-modal" class="modal-backdrop hidden">
+  <div class="glass modal" style="max-width:500px;">
+    <h3 id="perm-modal-title" style="font-size:18px;font-weight:800;margin-bottom:4px;">Edit User Permissions</h3>
+    <p style="font-size:12.5px;color:var(--muted);margin-bottom:12px;">Control exactly what this user can access or trigger.</p>
+    <div style="margin-bottom:10px;">
+      <label>Base Role</label>
+      <select id="edit-p-role" onchange="applyRolePresetToForm('edit', this.value)">
+        <option value="Operator">Operator</option>
+        <option value="Viewer">Viewer</option>
+        <option value="Admin">Admin</option>
+      </select>
+    </div>
+    <div style="background:rgba(15,23,42,0.55);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:14px;">
+      <div class="check-row"><input id="edit-p-console" type="checkbox" /><span>Open VM/LXC Consoles &amp; Host Shell</span></div>
+      <div class="check-row"><input id="edit-p-guests" type="checkbox" /><span>Start, Restart &amp; Shut Down VMs/LXCs</span></div>
+      <div class="check-row"><input id="edit-p-edit" type="checkbox" /><span>Edit VM/LXC CPU, RAM, Boot &amp; Notes</span></div>
+      <div class="check-row"><input id="edit-p-create" type="checkbox" /><span>Create LXC Containers &amp; Download Templates</span></div>
+      <div class="check-row"><input id="edit-p-backups" type="checkbox" /><span>Trigger VM/LXC Backups</span></div>
+      <div class="check-row"><input id="edit-p-host" type="checkbox" /><span>Reboot Server, Restart Services &amp; Wake-on-LAN</span></div>
+      <div class="check-row"><input id="edit-p-idrac" type="checkbox" /><span>Dell iDRAC Power &amp; LED Control</span></div>
+      <div class="check-row"><input id="edit-p-updates" type="checkbox" /><span>Manage APT Updates &amp; Repositories</span></div>
+      <div class="check-row"><input id="edit-p-logs" type="checkbox" /><span>View Logs &amp; Audit Trail</span></div>
+      <div class="check-row"><input id="edit-p-settings" type="checkbox" /><span>Manage Users, Passwords &amp; Config</span></div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;">
+      <button onclick="document.getElementById('perm-modal').classList.add('hidden')">Cancel</button>
+      <button class="primary" onclick="saveUserPermissions()">Save Permissions</button>
+    </div>
+  </div>
+</div>
+
+<!-- HOST SERVER POWER MODAL -->
+<div id="host-power-modal" class="modal-backdrop hidden">
+  <div class="glass modal" style="max-width:460px;">
+    <h3 id="hp-title" style="font-size:18px;font-weight:800;margin-bottom:6px;color:#fca5a5;">Confirm Server Action</h3>
+    <p id="hp-desc" style="font-size:13px;color:var(--muted);margin-bottom:14px;line-height:1.5;"></p>
+    <div style="margin-bottom:14px;">
+      <label id="hp-prompt-label">Type REBOOT to confirm</label>
+      <input id="hp-confirm-input" type="text" placeholder="Type confirmation word..." />
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;">
+      <button onclick="document.getElementById('host-power-modal').classList.add('hidden')">Cancel</button>
+      <button class="danger" onclick="executeHostPower()">Execute Now</button>
+    </div>
+  </div>
+</div>
+
+<!-- TASK LOG INSPECTOR MODAL -->
+<div id="task-modal" class="modal-backdrop hidden">
+  <div class="glass modal" style="max-width:680px;">
+    <h3 style="font-size:17px;font-weight:800;margin-bottom:4px;">Proxmox Task Log Output</h3>
+    <p id="task-modal-sub" style="font-size:12px;color:var(--muted);margin-bottom:12px;"></p>
+    <div class="terminal" id="task-modal-terminal" style="min-height:180px;max-height:360px;">Loading task output...</div>
+    <div style="display:flex;justify-content:flex-end;margin-top:12px;">
+      <button onclick="document.getElementById('task-modal').classList.add('hidden')">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let TOKEN = localStorage.getItem("proxmock_token") || "";
+let POLL_TIMER = null;
+let TERM_INSTANCE = null;
+let TERM_FIT = null;
+let TERM_SOCKET = null;
+let CURRENT_TERM_TARGET = null;
+
+let STATE = {
+  user: null,
+  perms: {},
+  guests: [],
+  guestIps: {},
+  backupsMap: {},
+  selectedVmids: new Set(),
+  knownVmids: null,
+  usersList: [],
+  editPermUser: null,
+  editGuestTarget: null,
+  bookmarks: [],
+  wolDevices: [],
+  templatesData: { downloaded: [], catalog: [], template_storages: [], rootdir_storages: [] },
+  histCpu: [],
+  histRam: [],
+  histNet: [],
+  config: {},
+  node: "OliversNAS",
+  pveUrl: "https://192.168.1.150:8006",
+  hostPowerCmd: null,
+  logsData: { tasks: [], syslog: [], app_logs: [], audit_logs: [] }
+};
+
+function showToast(msg) {
+  const el = document.getElementById("toast-banner");
+  el.textContent = msg;
+  el.classList.remove("hidden");
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.add("hidden"), 4000);
+}
+
+function copyText(txt) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => showToast(`Copied ${txt} to clipboard`)).catch(() => {});
+  } else {
+    const ta = document.createElement("textarea");
+    ta.value = txt;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    document.body.removeChild(ta);
+    showToast(`Copied ${txt} to clipboard`);
+  }
+}
+
+const INFLIGHT_GETS = new Map();
+
+function api(path, method = "GET", body = null) {
+  if (method === "GET" && INFLIGHT_GETS.has(path)) {
+    return INFLIGHT_GETS.get(path);
+  }
+  const opts = { method, headers: { "Content-Type": "application/json" } };
+  if (TOKEN) opts.headers["Authorization"] = "Bearer " + TOKEN;
+  if (body) opts.body = JSON.stringify(body);
+  const req = fetch(path, opts).then(async r => {
+    const data = await r.json().catch(() => ({}));
+    if (r.status === 401 && path !== "/api/auth/login") { logout(); throw new Error("Session expired"); }
+    if (!r.ok) throw new Error(data.error || "Request failed");
+    return data;
+  }).finally(() => {
+    if (method === "GET") INFLIGHT_GETS.delete(path);
+  });
+  if (method === "GET") INFLIGHT_GETS.set(path, req);
+  return req;
+}
+
+function renderSparkline(svgId, arr, color) {
+  const svg = document.getElementById(svgId);
+  if (!svg || arr.length < 2) return;
+  const max = Math.max(10, ...arr);
+  const w = 180, h = 34;
+  const pts = arr.map((v, i) => {
+    const x = (i / (arr.length - 1)) * w;
+    const y = h - Math.min(h - 2, Math.max(2, (v / max) * (h - 4)));
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(" ");
+  svg.innerHTML = `<polyline fill="none" stroke="${color}" stroke-width="2" points="${pts}" />`;
+}
+
+function applyThemeVars(ui) {
+  if (!ui) return;
+  const presets = {
+    obsidian: { bg: "#090d16", accent: "#6366f1", secondary: "#06b6d4" },
+    proxmox:  { bg: "#120d0a", accent: "#e57000", secondary: "#f59e0b" },
+    cyber:    { bg: "#090514", accent: "#ec4899", secondary: "#22d3ee" },
+    emerald:  { bg: "#06110d", accent: "#10b981", secondary: "#34d399" },
+    oled:     { bg: "#000000", accent: "#3b82f6", secondary: "#8b5cf6" }
+  };
+  const p = presets[ui.theme_preset] || presets.obsidian;
+  document.documentElement.style.setProperty("--bg", p.bg);
+  document.documentElement.style.setProperty("--accent", ui.accent_color || p.accent);
+  document.documentElement.style.setProperty("--secondary", ui.secondary_color || p.secondary);
+  document.documentElement.style.setProperty("--blur", (ui.glass_blur ?? 16) + "px");
+  document.documentElement.style.setProperty("--radius", (ui.border_radius ?? 14) + "px");
+  if (ui.app_title) {
+    document.getElementById("brand-title").textContent = ui.app_title;
+    document.getElementById("login-title").textContent = ui.app_title;
+  }
+  if (ui.subtitle) document.getElementById("brand-sub").textContent = ui.subtitle;
+}
+
+function applyPreset(name) {
+  const map = {
+    obsidian: ["#6366f1", "#06b6d4"],
+    proxmox: ["#e57000", "#f59e0b"],
+    cyber: ["#ec4899", "#22d3ee"],
+    emerald: ["#10b981", "#34d399"],
+    oled: ["#3b82f6", "#8b5cf6"]
+  };
+  if (map[name]) {
+    document.getElementById("ui-accent").value = map[name][0];
+    document.getElementById("ui-secondary").value = map[name][1];
+  }
+  previewUI();
+}
+
+function previewUI() {
+  applyThemeVars({
+    theme_preset: document.getElementById("ui-preset").value,
+    accent_color: document.getElementById("ui-accent").value,
+    secondary_color: document.getElementById("ui-secondary").value,
+    glass_blur: document.getElementById("ui-blur").value,
+    border_radius: document.getElementById("ui-radius").value,
+    app_title: document.getElementById("ui-title").value,
+    subtitle: document.getElementById("ui-sub").value
+  });
+}
+
+function applyPermissionsToUI() {
+  const p = STATE.perms || {};
+  document.getElementById("btn-host-shell").classList.toggle("hidden", !p.can_open_console);
+  document.getElementById("btn-host-reboot").classList.toggle("hidden", !p.can_power_host);
+  document.getElementById("btn-host-shutdown").classList.toggle("hidden", !p.can_power_host);
+  document.getElementById("btn-new-lxc").classList.toggle("hidden", !p.can_create_guests);
+  document.getElementById("nav-logs").classList.toggle("hidden", !p.can_view_logs);
+  document.getElementById("nav-users").classList.toggle("hidden", !p.can_manage_settings);
+  document.getElementById("nav-customize").classList.toggle("hidden", !p.can_manage_settings);
+  document.querySelectorAll(".idrac-ctrl-btn").forEach(b => b.disabled = !p.can_control_idrac);
+  document.querySelectorAll(".upd-ctrl-btn").forEach(b => b.disabled = !p.can_manage_updates);
+  renderGuests();
+}
+
+async function login() {
+  const username = document.getElementById("login-user").value;
+  const password = document.getElementById("login-pass").value;
+  document.getElementById("login-err").textContent = "";
+  try {
+    const res = await api("/api/auth/login", "POST", { username, password });
+    TOKEN = res.token;
+    localStorage.setItem("proxmock_token", TOKEN);
+    bootApp(res.user);
+  } catch (e) {
+    document.getElementById("login-err").textContent = e.message;
+  }
+}
+
+function logout() {
+  clearInterval(POLL_TIMER);
+  closeEmbeddedTerminal();
+  api("/api/auth/logout", "POST").catch(() => {});
+  TOKEN = "";
+  localStorage.removeItem("proxmock_token");
+  document.getElementById("app-shell").classList.add("hidden");
+  document.getElementById("login-screen").classList.remove("hidden");
+}
+
+function switchTab(name, el) {
+  document.querySelectorAll("main > section").forEach(s => s.classList.add("hidden"));
+  document.getElementById("tab-" + name).classList.remove("hidden");
+  document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+  if (el) el.classList.add("active");
+  const titles = {
+    overview: "Command Center",
+    guests: "All VMs & LXC Containers",
+    storage: "Storage, ZFS & OS Templates",
+    idrac: "Dell iDRAC Out-of-Band Control",
+    logs: "Logs & Audit Trail",
+    updates: "Updates & Repository Manager",
+    users: "Users & Permissions",
+    customize: "Studio, Wake-on-LAN & Alerts"
+  };
+  document.getElementById("page-heading").textContent = titles[name] || "Command Center";
+  if (name === "guests" && !Object.keys(STATE.backupsMap).length) loadBackups();
+  if (name === "updates") loadUpdates();
+  if (name === "logs" && STATE.perms.can_view_logs) loadLogs();
+  if (name === "storage") { loadStorageAndDisks(); loadTemplates(); }
+}
+
+function fmtBytes(b) {
+  if (!b) return "0 GB";
+  const gb = b / (1024 ** 3);
+  return gb >= 1024 ? (gb / 1024).toFixed(2) + " TB" : gb.toFixed(1) + " GB";
+}
+
+function openExternalProxmoxConsole(type, vmid, name) {
+  const base = STATE.pveUrl || "https://192.168.1.150:8006";
+  const node = encodeURIComponent(STATE.node || "OliversNAS");
+  const vname = encodeURIComponent(name || `${type}-${vmid}`);
+  let url = `${base}/?console=shell&xtermjs=1&node=${node}&vmid=0&vmname=${node}&cmd=`;
+  if (type === "lxc") url = `${base}/?console=lxc&xtermjs=1&vmid=${vmid}&vmname=${vname}&node=${node}&cmd=`;
+  if (type === "qemu") url = `${base}/?console=kvm&novnc=1&vmid=${vmid}&vmname=${vname}&node=${node}&resize=off&cmd=`;
+  window.open(url, `proxmock_console_${vmid}`, "width=1080,height=680,menubar=no,toolbar=no,location=no,status=no");
+}
+
+function popOutCurrentTerminal() {
+  if (!CURRENT_TERM_TARGET) return;
+  openExternalProxmoxConsole(CURRENT_TERM_TARGET.type, CURRENT_TERM_TARGET.vmid, CURRENT_TERM_TARGET.name);
+}
+
+function closeEmbeddedTerminal() {
+  if (TERM_SOCKET) { try { TERM_SOCKET.close(); } catch (_) {} TERM_SOCKET = null; }
+  if (TERM_INSTANCE) { try { TERM_INSTANCE.dispose(); } catch (_) {} TERM_INSTANCE = null; }
+  document.getElementById("term-drawer").classList.add("hidden");
+}
+
+async function openEmbeddedTerminal(type, vmid, name) {
+  if (!STATE.perms.can_open_console) {
+    alert("Your account does not have permission to open consoles.");
+    return;
+  }
+  if (type === "qemu") {
+    openExternalProxmoxConsole("qemu", vmid, name);
+    return;
+  }
+
+  CURRENT_TERM_TARGET = { type, vmid, name };
+  const drawer = document.getElementById("term-drawer");
+  const mount = document.getElementById("xterm-mount");
+  const statusEl = document.getElementById("term-status");
+  document.getElementById("term-title").textContent = type === "node"
+    ? `Host Shell — ${STATE.node}`
+    : `LXC Shell — ${vmid} (${name})`;
+  statusEl.textContent = "Negotiating termproxy...";
+  statusEl.className = "badge warn";
+  drawer.classList.remove("hidden");
+
+  if (TERM_SOCKET) { try { TERM_SOCKET.close(); } catch (_) {} }
+  if (TERM_INSTANCE) { try { TERM_INSTANCE.dispose(); } catch (_) {} }
+  mount.innerHTML = "";
+
+  try {
+    const res = await api("/api/proxmox/termproxy", "POST", { type, vmid });
+    const proto = location.protocol === "https:" ? "wss:" : "ws:";
+    const wsUrl = `${proto}//${location.host}/ws/term?token=${encodeURIComponent(res.ws_token)}`;
+
+    if (window.Terminal) {
+      const term = new window.Terminal({
+        cursorBlink: true,
+        fontSize: 13,
+        fontFamily: '"JetBrains Mono", ui-monospace, Menlo, monospace',
+        theme: { background: "#05080f", foreground: "#e2e8f0" }
+      });
+      TERM_INSTANCE = term;
+      if (window.FitAddon) {
+        TERM_FIT = new window.FitAddon.FitAddon();
+        term.loadAddon(TERM_FIT);
+      }
+      term.open(mount);
+      if (TERM_FIT) TERM_FIT.fit();
+
+      const ws = new WebSocket(wsUrl, ["binary"]);
+      ws.binaryType = "arraybuffer";
+      TERM_SOCKET = ws;
+
+      let authed = false;
+      const enc = new TextEncoder();
+      const dec = new TextDecoder();
+      const pingTimer = setInterval(() => {
+        if (ws.readyState === WebSocket.OPEN && authed) ws.send(enc.encode("2"));
+      }, 25000);
+
+      ws.onopen = () => {
+        statusEl.textContent = "Authenticating...";
+        ws.send(enc.encode(`${res.user}:${res.ticket}\n`));
+      };
+      ws.onmessage = ev => {
+        const bytes = ev.data instanceof ArrayBuffer ? new Uint8Array(ev.data) : enc.encode(ev.data);
+        if (!authed) {
+          const txt = dec.decode(bytes);
+          if (txt.startsWith("OK")) {
+            authed = true;
+            statusEl.textContent = "Connected";
+            statusEl.className = "badge ok";
+            ws.send(enc.encode(`1:${term.cols}:${term.rows}:`));
+            term.focus();
+            if (bytes.length > 2) term.write(bytes.slice(2));
+            return;
+          }
+        }
+        term.write(bytes);
+      };
+      ws.onerror = () => {
+        statusEl.textContent = "Stream Error";
+        statusEl.className = "badge err";
+      };
+      ws.onclose = () => {
+        clearInterval(pingTimer);
+        statusEl.textContent = "Disconnected";
+        statusEl.className = "badge err";
+        term.write("\r\n\x1b[33m[Session closed]\x1b[0m\r\n");
+      };
+      term.onResize(({ cols, rows }) => {
+        if (ws.readyState === WebSocket.OPEN && authed) ws.send(enc.encode(`1:${cols}:${rows}:`));
+      });
+      term.onData(data => {
+        if (ws.readyState === WebSocket.OPEN && authed) {
+          const payload = enc.encode(data);
+          const header = enc.encode(`0:${payload.length}:`);
+          const frame = new Uint8Array(header.length + payload.length);
+          frame.set(header, 0);
+          frame.set(payload, header.length);
+          ws.send(frame);
+        }
+      });
+    } else {
+      mount.innerHTML = `<div style="padding:12px;color:#fcd34d;font-size:13px;">xterm.js CDN unavailable offline. Click <strong>Pop Out ↗</strong> above to open the Proxmox shell window.</div>`;
+    }
+  } catch (e) {
+    statusEl.textContent = "Failed";
+    statusEl.className = "badge err";
+    mount.innerHTML = `<div style="padding:14px;color:#fca5a5;font-size:13px;">${e.message}<br/><br/>Tip: Make sure your Proxmox API token has <strong>Sys.Console</strong> and <strong>VM.Console</strong> privileges, or click <strong>Pop Out ↗</strong>.</div>`;
+  }
+}
+
+async function fetchSingleGuestIP(type, vmid) {
+  const key = String(vmid);
+  STATE.guestIps[key] = { loading: true };
+  renderGuests();
+  try {
+    const info = await api(`/api/proxmox/guest-ip?type=${type}&vmid=${vmid}`);
+    STATE.guestIps[key] = info;
+  } catch (e) {
+    STATE.guestIps[key] = { ips: [], note: e.message };
+  }
+  renderGuests();
+}
+
+async function fetchAllGuestIPs() {
+  const btn = document.getElementById("btn-show-all-ips");
+  btn.disabled = true;
+  btn.textContent = "🌐 Scanning IPs & Ports...";
+  try {
+    const res = await api("/api/proxmox/guest-ips");
+    const map = res.ips || {};
+    for (const [k, v] of Object.entries(map)) STATE.guestIps[k] = v;
+    showToast("Updated IP addresses and open ports for running guests.");
+  } catch (e) {
+    alert("Failed to fetch IPs: " + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "🌐 Show All IPs";
+    renderGuests();
+  }
+}
+
+async function loadBackups() {
+  try {
+    const res = await api("/api/proxmox/backups");
+    STATE.backupsMap = res.latest || {};
+    renderGuests();
+  } catch (_) {}
+}
+
+async function triggerGuestBackup(vmid, name) {
+  if (!confirm(`Start a snapshot backup (zstd) for ${vmid} (${name}) now?`)) return;
+  try {
+    const res = await api("/api/proxmox/backup", "POST", { vmid });
+    showToast(`Backup started for ${vmid} -> ${res.storage}`);
+    setTimeout(loadBackups, 4000);
+  } catch (e) {
+    alert("Backup failed: " + e.message);
+  }
+}
+
+async function loadStorageAndDisks() {
+  try {
+    const res = await api("/api/proxmox/disks");
+    const zfs = res.zfs || [];
+    document.getElementById("zfs-pools-list").innerHTML = zfs.length
+      ? zfs.map(z => `<div style="padding:8px 10px;border-radius:8px;background:rgba(15,23,42,0.55);border:1px solid var(--border);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
+          <div><strong>ZFS Pool: ${z.name}</strong> <span style="color:var(--muted);font-size:12px;">(${fmtBytes(z.size)} total)</span></div>
+          <span class="badge ${z.health === 'ONLINE' ? 'ok' : 'err'}">${z.health || 'UNKNOWN'}</span>
+        </div>`).join("")
+      : `<div style="color:var(--muted);font-size:12px;margin-bottom:8px;">No ZFS pools detected on ${STATE.node}.</div>`;
+
+    const disks = res.disks || [];
+    document.getElementById("disks-tbody").innerHTML = disks.length
+      ? disks.map(d => `<tr>
+          <td><strong>${d.devpath || "--"}</strong></td>
+          <td>${d.model || d.type || "Drive"}</td>
+          <td>${fmtBytes(d.size || 0)}</td>
+          <td>${d.temperature ? d.temperature + "°C" : "--"}</td>
+          <td><span class="badge ${d.health === 'PASSED' || d.health === 'OK' ? 'ok' : 'warn'}">${d.health || "N/A"}</span></td>
+        </tr>`).join("")
+      : `<tr><td colspan="5" style="color:var(--muted);">${res.note || "No physical disk telemetry reported."}</td></tr>`;
+  } catch (e) {
+    document.getElementById("disks-tbody").innerHTML = `<tr><td colspan="5">${e.message}</td></tr>`;
+  }
+}
+
+async function loadTemplates() {
+  try {
+    const res = await api("/api/proxmox/templates");
+    STATE.templatesData = res;
+    const dlStores = res.template_storages || ["local"];
+    document.getElementById("tpl-dl-storage").innerHTML = dlStores.map(s => `<option value="${s}">${s}</option>`).join("");
+    const cat = res.catalog || [];
+    document.getElementById("tpl-dl-name").innerHTML = cat.length
+      ? cat.map(c => `<option value="${c.template}">${c.package} (${c.version})</option>`).join("")
+      : `<option value="">No catalog entries</option>`;
+
+    const rows = res.downloaded || [];
+    document.getElementById("templates-tbody").innerHTML = rows.length
+      ? rows.map(t => `<tr>
+          <td>${t.storage}</td>
+          <td><span class="badge">${t.content}</span></td>
+          <td style="font-size:12px;">${t.volid.split("/").pop()}</td>
+          <td>${fmtBytes(t.size)}</td>
+        </tr>`).join("")
+      : `<tr><td colspan="4" style="color:var(--muted);">No ISOs or LXC templates downloaded yet.</td></tr>`;
+  } catch (_) {}
+}
+
+async function downloadTemplate() {
+  const storage = document.getElementById("tpl-dl-storage").value;
+  const template = document.getElementById("tpl-dl-name").value;
+  if (!storage || !template) return;
+  try {
+    await api("/api/proxmox/templates/download", "POST", { storage, template });
+    showToast(`Downloading ${template} to ${storage}...`);
+    setTimeout(loadTemplates, 4000);
+  } catch (e) {
+    alert(e.message);
+  }
+}
+
+async function openCreateLxcModal() {
+  if (!STATE.templatesData.downloaded.length) await loadTemplates();
+  const maxId = STATE.guests.reduce((m, g) => Math.max(m, Number(g.vmid || 100)), 100);
+  document.getElementById("lxc-new-id").value = maxId + 1;
+  document.getElementById("lxc-new-host").value = "";
+  document.getElementById("lxc-new-pass").value = "";
+
+  const tpls = (STATE.templatesData.downloaded || []).filter(t => t.content === "vztmpl");
+  document.getElementById("lxc-new-tpl").innerHTML = tpls.length
+    ? tpls.map(t => `<option value="${t.volid}">${t.volid}</option>`).join("")
+    : `<option value="">Download a template first in Storage & Templates</option>`;
+
+  const stores = STATE.templatesData.rootdir_storages || ["local-lvm"];
+  document.getElementById("lxc-new-store").innerHTML = stores.map(s => `<option value="${s}">${s}</option>`).join("");
+  document.getElementById("create-lxc-modal").classList.remove("hidden");
+}
+
+async function executeCreateLxc() {
+  try {
+    await api("/api/proxmox/lxc/create", "POST", {
+      vmid: Number(document.getElementById("lxc-new-id").value),
+      hostname: document.getElementById("lxc-new-host").value,
+      ostemplate: document.getElementById("lxc-new-tpl").value,
+      storage: document.getElementById("lxc-new-store").value,
+      cores: Number(document.getElementById("lxc-new-cores").value),
+      memory: Number(document.getElementById("lxc-new-mem").value),
+      password: document.getElementById("lxc-new-pass").value,
+      ip: document.getElementById("lxc-new-ip").value,
+      gw: document.getElementById("lxc-new-gw").value,
+      start: document.getElementById("lxc-new-start").checked
+    });
+    document.getElementById("create-lxc-modal").classList.add("hidden");
+    showToast("LXC container creation task started!");
+    setTimeout(loadOverview, 2500);
+  } catch (e) {
+    alert(e.message);
+  }
+}
+
+async function openGuestSettings(type, vmid, name) {
+  STATE.editGuestTarget = { type, vmid, name };
+  document.getElementById("gcfg-title").textContent = `${type.toUpperCase()} ${vmid} (${name}) — Settings`;
+  document.getElementById("gcfg-net-list").textContent = "Loading network interfaces...";
+  document.getElementById("gcfg-swap-wrap").classList.toggle("hidden", type !== "lxc");
+  document.getElementById("gcfg-save-btn").classList.toggle("hidden", !STATE.perms.can_edit_guests);
+  document.getElementById("gcfg-kill-btn").classList.toggle("hidden", !STATE.perms.can_power_guests);
+  document.getElementById("guest-cfg-modal").classList.remove("hidden");
+
+  try {
+    const res = await api(`/api/proxmox/guest-config?type=${type}&vmid=${vmid}`);
+    const c = res.config || {};
+    const net = res.network || {};
+    STATE.guestIps[String(vmid)] = net;
+    renderGuests();
+
+    document.getElementById("gcfg-cores").value = c.cores || 1;
+    document.getElementById("gcfg-mem").value = c.memory || 512;
+    if (type === "lxc") document.getElementById("gcfg-swap").value = c.swap ?? 512;
+    document.getElementById("gcfg-onboot").checked = Number(c.onboot || 0) === 1;
+    document.getElementById("gcfg-protect").checked = Number(c.protection || 0) === 1;
+    document.getElementById("gcfg-desc").value = c.description || "";
+
+    const ifaces = net.interfaces || [];
+    document.getElementById("gcfg-net-list").innerHTML = ifaces.length
+      ? ifaces.map(i => {
+          const cleanIp = (i.ipv4 || "").split("/")[0].trim();
+          const clickable = /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/.test(cleanIp);
+          return `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.05);">
+            <span><strong>${i.name}</strong> ${i.mac ? `<span style="color:var(--muted);">(${i.mac})</span>` : ""}</span>
+            <span>${clickable ? `<span class="ip-chip" onclick="copyText('${cleanIp}')">${i.ipv4} 📋</span>` : `<span style="color:var(--muted);">${i.ipv4 || "No IP"}</span>`}</span>
+          </div>`;
+        }).join("")
+      : `<span style="color:var(--muted);">${net.note || "No active network interfaces reported."}</span>`;
+  } catch (e) {
+    document.getElementById("gcfg-net-list").textContent = "Error loading config: " + e.message;
+  }
+}
+
+async function saveGuestConfig() {
+  if (!STATE.editGuestTarget) return;
+  const { type, vmid } = STATE.editGuestTarget;
+  try {
+    await api("/api/proxmox/guest-config", "POST", {
+      type,
+      vmid,
+      cores: Number(document.getElementById("gcfg-cores").value),
+      memory: Number(document.getElementById("gcfg-mem").value),
+      swap: type === "lxc" ? Number(document.getElementById("gcfg-swap").value) : undefined,
+      onboot: document.getElementById("gcfg-onboot").checked,
+      protection: document.getElementById("gcfg-protect").checked,
+      description: document.getElementById("gcfg-desc").value
+    });
+    document.getElementById("guest-cfg-modal").classList.add("hidden");
+    showToast(`Saved settings for ${type.toUpperCase()} ${vmid}`);
+    setTimeout(loadOverview, 1000);
+  } catch (e) {
+    alert(e.message);
+  }
+}
+
+async function forceStopCurrentGuest() {
+  if (!STATE.editGuestTarget) return;
+  const { type, vmid } = STATE.editGuestTarget;
+  if (!confirm(`Force Stop (immediately kill power) on ${type.toUpperCase()} ${vmid}?`)) return;
+  await guestAction(type, vmid, "stop");
+  document.getElementById("guest-cfg-modal").classList.add("hidden");
+}
+
+function openHostPowerModal(cmd) {
+  if (!STATE.perms.can_power_host) return;
+  STATE.hostPowerCmd = cmd;
+  const isReboot = cmd === "reboot";
+  document.getElementById("hp-title").textContent = isReboot
+    ? `Reboot Server (${STATE.node})?`
+    : `Shut Down Server (${STATE.node})?`;
+  document.getElementById("hp-desc").textContent = isReboot
+    ? `This will immediately reboot your Proxmox host (${STATE.node}) and all running VMs/containers.`
+    : `This will power off your Proxmox host (${STATE.node}). Use Dell iDRAC (192.168.1.196) to power it back on.`;
+  const word = isReboot ? "REBOOT" : "SHUTDOWN";
+  document.getElementById("hp-prompt-label").textContent = `Type ${word} to confirm:`;
+  document.getElementById("hp-confirm-input").value = "";
+  document.getElementById("host-power-modal").classList.remove("hidden");
+}
+
+async function executeHostPower() {
+  const cmd = STATE.hostPowerCmd;
+  const expected = cmd === "reboot" ? "REBOOT" : "SHUTDOWN";
+  const typed = (document.getElementById("hp-confirm-input").value || "").trim().toUpperCase();
+  if (typed !== expected) {
+    alert(`Please type ${expected} to confirm.`);
+    return;
+  }
+  try {
+    await api("/api/proxmox/node-power", "POST", { command: cmd });
+    document.getElementById("host-power-modal").classList.add("hidden");
+    alert(`Server ${cmd} command sent to ${STATE.node}.`);
+  } catch (e) {
+    alert(e.message);
+  }
+}
+
+async function restartHostService(svcName) {
+  if (!confirm(`Restart Proxmox host service "${svcName}" on ${STATE.node}?`)) return;
+  try {
+    await api("/api/proxmox/service", "POST", { service: svcName, action: "restart" });
+    showToast(`Restarted service ${svcName}`);
+    setTimeout(loadOverview, 1500);
+  } catch (e) {
+    alert(e.message);
+  }
+}
+
+async function sendWol(mac, name) {
+  try {
+    await api("/api/proxmox/wol", "POST", { mac, name });
+    showToast(`Sent Wake-on-LAN magic packet to ${name} (${mac})`);
+  } catch (e) {
+    alert(e.message);
+  }
+}
+
+let IS_OVERVIEW_LOADING = false;
+let IS_SYNCING = false;
+let LAST_HEAVY_SYNC = 0;
+
+async function loadOverview() {
+  if (IS_OVERVIEW_LOADING) return;
+  IS_OVERVIEW_LOADING = true;
+  try {
+    const data = await api("/api/proxmox/overview");
+    const newGuests = data.guests || [];
+    const newIds = new Set(newGuests.map(g => g.vmid));
+    if (STATE.knownVmids !== null) {
+      for (const g of newGuests) {
+        if (!STATE.knownVmids.has(g.vmid)) {
+          showToast(`New ${g.type.toUpperCase()} detected: ${g.vmid} (${g.name || "unnamed"})`);
+        }
+      }
+    }
+    STATE.knownVmids = newIds;
+    STATE.guests = newGuests;
+    STATE.node = data.node || "OliversNAS";
+    STATE.pveUrl = data.pve_url || "https://192.168.1.150:8006";
+    document.getElementById("nav-guest-count").textContent = STATE.guests.length;
+    document.getElementById("pve-conn-badge").innerHTML = `<span class="dot on"></span> Proxmox Live (${STATE.node})`;
+
+    const cpuPct = Math.round((data.status?.cpu || 0) * 100);
+    document.getElementById("stat-cpu").textContent = cpuPct + "%";
+    const upHrs = Math.floor((data.status?.uptime || 0) / 3600);
+    document.getElementById("stat-uptime").textContent = `Uptime: ${Math.floor(upHrs/24)}d ${upHrs%24}h`;
+    STATE.histCpu.push(cpuPct); if (STATE.histCpu.length > 24) STATE.histCpu.shift();
+    renderSparkline("spark-cpu", STATE.histCpu, "#6366f1");
+
+    const memUsed = data.status?.memory?.used || 0;
+    const memTot = data.status?.memory?.total || 1;
+    const memPct = Math.round((memUsed / memTot) * 100);
+    document.getElementById("stat-ram").textContent = `${fmtBytes(memUsed)} / ${fmtBytes(memTot)}`;
+    document.getElementById("stat-ram-pct").textContent = `${memPct}% allocated`;
+    STATE.histRam.push(memPct); if (STATE.histRam.length > 24) STATE.histRam.shift();
+    renderSparkline("spark-ram", STATE.histRam, "#06b6d4");
+
+    const rx = data.net_rates?.rx_mbps ?? 0;
+    const tx = data.net_rates?.tx_mbps ?? 0;
+    document.getElementById("stat-net").textContent = `${rx} / ${tx} MB/s`;
+    STATE.histNet.push(rx + tx); if (STATE.histNet.length > 24) STATE.histNet.shift();
+    renderSparkline("spark-net", STATE.histNet, "#10b981");
+
+    const running = STATE.guests.filter(g => g.status === "running").length;
+    document.getElementById("stat-guests").textContent = `${running} / ${STATE.guests.length} Active`;
+    document.getElementById("bar-guests").style.width = (STATE.guests.length ? (running / STATE.guests.length) * 100 : 0) + "%";
+
+    const stHtml = (data.storage || []).map(s => {
+      const pct = s.total ? Math.round((s.used / s.total) * 100) : 0;
+      return `<div style="margin-bottom:12px;">
+        <div style="display:flex;justify-content:space-between;font-size:12.5px;">
+          <strong>${s.storage} <span style="color:var(--muted);font-weight:400;">(${s.type})</span></strong>
+          <span>${fmtBytes(s.used)} / ${fmtBytes(s.total)} (${pct}%)</span>
+        </div>
+        <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
+      </div>`;
+    }).join("");
+    document.getElementById("storage-list").innerHTML = stHtml;
+
+    const keySvcs = ["pveproxy", "pvedaemon", "pvestatd", "sshd", "corosync", "cron"];
+    const svcs = (data.services || []).filter(s => keySvcs.includes(s.service || s.name));
+    const canHost = !!STATE.perms.can_power_host;
+    document.getElementById("host-services-list").innerHTML = svcs.length
+      ? svcs.map(s => {
+          const sname = s.service || s.name;
+          const active = s.state === "running";
+          return `<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid rgba(255,255,255,0.05);font-size:12.5px;">
+            <div><strong>${sname}</strong> <span style="color:var(--muted);">— ${s.desc || ""}</span></div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="badge ${active ? 'ok' : 'err'}">${s.state || "unknown"}</span>
+              ${canHost ? `<button style="padding:4px 8px;font-size:11px;" onclick="restartHostService('${sname}')">↻ Restart</button>` : ""}
+            </div>
+          </div>`;
+        }).join("")
+      : `<div style="color:var(--muted);font-size:12.5px;">Service list requires Sys.Audit permission on Proxmox API token.</div>`;
+
+    renderGuests();
+  } catch (e) {
+    document.getElementById("pve-conn-badge").innerHTML = `<span class="dot off"></span> Proxmox Offline`;
+  } finally {
+    IS_OVERVIEW_LOADING = false;
+  }
+}
+
+function toggleSelectGuest(vmid, checked) {
+  if (checked) STATE.selectedVmids.add(vmid);
+  else STATE.selectedVmids.delete(vmid);
+  updateBulkBar();
+}
+
+function toggleSelectAll(checked) {
+  if (checked) STATE.guests.forEach(g => STATE.selectedVmids.add(g.vmid));
+  else STATE.selectedVmids.clear();
+  renderGuests();
+}
+
+function clearSelection() {
+  STATE.selectedVmids.clear();
+  document.getElementById("select-all-guests").checked = false;
+  renderGuests();
+}
+
+function updateBulkBar() {
+  const count = STATE.selectedVmids.size;
+  const bar = document.getElementById("bulk-bar");
+  bar.classList.toggle("hidden", count === 0 || !STATE.perms.can_power_guests);
+  document.getElementById("bulk-count-label").textContent = `${count} workload${count === 1 ? "" : "s"} selected`;
+}
+
+async function bulkGuestAction(action) {
+  const targets = STATE.guests.filter(g => STATE.selectedVmids.has(g.vmid));
+  if (!targets.length) return;
+  if (!confirm(`Send "${action}" to ${targets.length} selected workload(s)?`)) return;
+  for (const g of targets) {
+    await api("/api/proxmox/action", "POST", { type: g.type, vmid: g.vmid, action }).catch(() => {});
+  }
+  showToast(`Sent ${action} to ${targets.length} workload(s).`);
+  clearSelection();
+  setTimeout(loadOverview, 1500);
+}
+
+function renderGuests() {
+  const q = (document.getElementById("guest-search").value || "").toLowerCase();
+  const f = document.getElementById("guest-filter").value;
+  const canConsole = !!STATE.perms.can_open_console;
+  const canPower = !!STATE.perms.can_power_guests;
+  const canBackup = !!STATE.perms.can_manage_backups;
+
+  const filtered = STATE.guests.filter(g => {
+    const ipData = STATE.guestIps[String(g.vmid)];
+    const ipStr = (ipData?.ips || []).join(" ").toLowerCase();
+    const matchText = String(g.vmid).includes(q) || (g.name || "").toLowerCase().includes(q) || ipStr.includes(q);
+    if (!matchText) return false;
+    if (f === "qemu" || f === "lxc") return g.type === f;
+    if (f === "running") return g.status === "running";
+    if (f === "stopped") return g.status !== "running";
+    return true;
+  });
+
+  document.getElementById("guests-tbody").innerHTML = filtered.map(g => {
+    const isRun = g.status === "running";
+    const safeName = (g.name || "unnamed").replace(/'/g, "");
+    const consoleLabel = g.type === "lxc" ? "&gt;_ Shell" : "🖥 Console";
+    const ipInfo = STATE.guestIps[String(g.vmid)];
+
+    let ipCellHtml = "";
+    if (!isRun) {
+      ipCellHtml = `<span style="color:var(--muted);font-size:12px;">Stopped</span>`;
+    } else if (ipInfo?.loading) {
+      ipCellHtml = `<span style="color:var(--muted);font-size:12px;">Scanning...</span>`;
+    } else if (ipInfo && ipInfo.ips && ipInfo.ips.length) {
+      const svcsHtml = (ipInfo.services || [])
+        .filter(s => s.url)
+        .map(s => `<a href="${s.url}" target="_blank" class="port-chip" title="Open ${s.url}">${s.label} ↗</a>`)
+        .join("");
+      ipCellHtml = `<div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;">
+        ${ipInfo.ips.map(ip => `<span class="ip-chip" title="Click to copy IP" onclick="copyText('${ip}')">${ip} 📋</span>`).join("")}
+        ${svcsHtml}
+        <button style="padding:2px 6px;font-size:11px;" title="Refresh IP" onclick="fetchSingleGuestIP('${g.type}', ${g.vmid})">↻</button>
+      </div>`;
+    } else if (ipInfo && ipInfo.note) {
+      ipCellHtml = `<div style="display:flex;gap:5px;align-items:center;">
+        <span style="color:var(--muted);font-size:11.5px;">${ipInfo.note}</span>
+        <button style="padding:2px 6px;font-size:11px;" onclick="fetchSingleGuestIP('${g.type}', ${g.vmid})">↻</button>
+      </div>`;
+    } else {
+      ipCellHtml = `<button style="padding:4px 8px;font-size:11.5px;" onclick="fetchSingleGuestIP('${g.type}', ${g.vmid})">🌐 Show IP</button>`;
+    }
+
+    const bk = STATE.backupsMap[String(g.vmid)];
+    let bkHtml = `<span class="badge warn">None</span>`;
+    if (bk && bk.ctime) {
+      const daysAgo = Math.floor((Date.now() / 1000 - bk.ctime) / 86400);
+      const label = daysAgo === 0 ? "Today" : `${daysAgo}d ago`;
+      bkHtml = `<span class="badge ${daysAgo <= 7 ? 'ok' : 'warn'}" title="${bk.volid}">${label}</span>`;
+    }
+
+    const consoleBtn = canConsole
+      ? `<button class="secondary" onclick="openEmbeddedTerminal('${g.type}', ${g.vmid}, '${safeName}')">${consoleLabel}</button>`
+      : "";
+    const settingsBtn = `<button onclick="openGuestSettings('${g.type}', ${g.vmid}, '${safeName}')">⚙ Settings</button>`;
+    const backupBtn = canBackup
+      ? `<button onclick="triggerGuestBackup(${g.vmid}, '${safeName}')">💾 Backup</button>`
+      : "";
+    const powerBtns = canPower
+      ? (isRun
+          ? `<button class="primary" onclick="guestAction('${g.type}', ${g.vmid}, 'reboot')">↻ Restart</button>
+             <button class="danger" onclick="guestAction('${g.type}', ${g.vmid}, 'shutdown')">⏻ Shut Down</button>`
+          : `<button class="success" onclick="guestAction('${g.type}', ${g.vmid}, 'start')">▶ Start</button>`)
+      : "";
+
+    const checked = STATE.selectedVmids.has(g.vmid) ? "checked" : "";
+
+    return `<tr>
+      <td><input type="checkbox" style="width:15px;height:15px;" ${checked} onchange="toggleSelectGuest(${g.vmid}, this.checked)" /></td>
+      <td><strong>${g.vmid}</strong></td>
+      <td>${g.name || "unnamed"}</td>
+      <td><span class="badge">${g.type.toUpperCase()}</span></td>
+      <td><span class="badge"><span class="dot ${isRun ? 'on' : 'off'}"></span> ${g.status}</span></td>
+      <td>${ipCellHtml}</td>
+      <td>${bkHtml}</td>
+      <td>${g.cpus || 1} vCPU • ${fmtBytes(g.maxmem || 0)}</td>
+      <td>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;">
+          ${consoleBtn}${settingsBtn}${backupBtn}${powerBtns}
+        </div>
+      </td>
+    </tr>`;
+  }).join("");
+  updateBulkBar();
+}
+
+async function guestAction(type, vmid, action) {
+  try {
+    await api("/api/proxmox/action", "POST", { type, vmid, action });
+    showToast(`Sent ${action} to ${type.toUpperCase()} ${vmid}`);
+    setTimeout(loadOverview, 1200);
+  } catch (e) {
+    alert("Action failed: " + e.message);
+  }
+}
+
+function renderBookmarksAndWol() {
+  const bms = STATE.bookmarks || [];
+  document.getElementById("bookmarks-bar").innerHTML = bms.length
+    ? bms.map(b => `<a href="${b.url}" target="_blank" style="text-decoration:none;"><button class="secondary">🔗 ${b.name} ↗</button></a>`).join("")
+    : `<span style="color:var(--muted);font-size:12.5px;">No shortcuts pinned yet.</span>`;
+
+  document.getElementById("bm-manage-list").innerHTML = bms.map((b, idx) =>
+    `<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.05);">
+      <span><strong>${b.name}</strong> <span style="color:var(--muted);">(${b.url})</span></span>
+      <button class="danger" style="padding:2px 7px;font-size:11px;" onclick="removeBookmark(${idx})">Remove</button>
+    </div>`
+  ).join("");
+
+  const wols = STATE.wolDevices || [];
+  document.getElementById("wol-bar").innerHTML = wols.length
+    ? wols.map(w => `<button class="success" onclick="sendWol('${w.mac}', '${w.name}')">⚡ Wake ${w.name}</button>`).join("")
+    : `<span style="color:var(--muted);font-size:12.5px;">No Wake-on-LAN devices configured yet.</span>`;
+
+  document.getElementById("wol-manage-list").innerHTML = wols.map((w, idx) =>
+    `<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.05);">
+      <span><strong>${w.name}</strong> <span style="color:var(--muted);">(${w.mac})</span></span>
+      <button class="danger" style="padding:2px 7px;font-size:11px;" onclick="removeWolDevice(${idx})">Remove</button>
+    </div>`
+  ).join("");
+}
+
+function addBookmark() {
+  const name = document.getElementById("bm-name").value.trim();
+  const url = document.getElementById("bm-url").value.trim();
+  if (!name || !url) return;
+  STATE.bookmarks.push({ name, url: url.startsWith("http") ? url : "http://" + url });
+  document.getElementById("bm-name").value = "";
+  document.getElementById("bm-url").value = "";
+  renderBookmarksAndWol();
+}
+
+function removeBookmark(idx) {
+  STATE.bookmarks.splice(idx, 1);
+  renderBookmarksAndWol();
+}
+
+function addWolDevice() {
+  const name = document.getElementById("wol-name").value.trim();
+  const mac = document.getElementById("wol-mac").value.trim();
+  if (!name || !mac) return;
+  STATE.wolDevices.push({ name, mac });
+  document.getElementById("wol-name").value = "";
+  document.getElementById("wol-mac").value = "";
+  renderBookmarksAndWol();
+}
+
+function removeWolDevice(idx) {
+  STATE.wolDevices.splice(idx, 1);
+  renderBookmarksAndWol();
+}
+
+async function testWebhookAlert() {
+  try {
+    await api("/api/alerts/test", "POST");
+    showToast("Test alert delivered to your webhook!");
+  } catch (e) {
+    alert(e.message);
+  }
+}
+
+function exportConfigBackup() {
+  const blob = new Blob([JSON.stringify(STATE.config, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `proxmock-config-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+}
+
+async function loadIdrac() {
+  const d = await api("/api/idrac/telemetry");
+  document.getElementById("idrac-conn-badge").innerHTML = d.live
+    ? `<span class="dot on"></span> iDRAC Live (192.168.1.196)`
+    : `<span class="dot warn"></span> iDRAC Standby (192.168.1.196)`;
+  document.getElementById("idrac-power-state").textContent = d.power_state;
+  document.getElementById("idrac-model").textContent = d.model;
+  document.getElementById("idrac-watts").textContent = `${d.watts} W`;
+  document.getElementById("idrac-bios").textContent = `BIOS ${d.bios}`;
+  document.getElementById("idrac-tag").textContent = d.service_tag;
+  document.getElementById("idrac-health").textContent = `Health: ${d.health}`;
+  document.getElementById("idrac-led").textContent = d.indicator_led;
+  const inlet = d.temperatures?.[0]?.reading ?? "--";
+  document.getElementById("stat-idrac").textContent = `iDRAC: ${d.watts} W • ${inlet}°C`;
+
+  document.getElementById("idrac-psus").innerHTML = (d.psus || []).map(p =>
+    `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.05);font-size:12.5px;">
+      <span>⚡ ${p.name}</span>
+      <span class="badge ${p.status === 'OK' ? 'ok' : 'err'}">${p.status} (${p.watts || 0}W)</span>
+    </div>`
+  ).join("");
+
+  document.getElementById("idrac-temps").innerHTML = (d.temperatures || []).length
+    ? d.temperatures.map(t =>
+        `<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid rgba(255,255,255,0.05);font-size:12.5px;">
+          <span>${t.name}</span><strong>${t.reading}°C <span style="color:var(--muted);font-weight:400;">/ ${t.upper || 85}°C</span></strong>
+        </div>`
+      ).join("")
+    : `<div style="color:var(--muted);font-size:12.5px;">No thermal telemetry reported.</div>`;
+
+  document.getElementById("idrac-fans").innerHTML = (d.fans || []).length
+    ? d.fans.map(f =>
+        `<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid rgba(255,255,255,0.05);font-size:12.5px;">
+          <span>${f.name}</span><strong>${f.reading} ${f.units}</strong>
+        </div>`
+      ).join("")
+    : `<div style="color:var(--muted);font-size:12.5px;">No fan RPM telemetry reported.</div>`;
+
+  document.getElementById("idrac-sel").innerHTML = (d.sel || []).length
+    ? `<strong style="display:block;margin-bottom:6px;">System Event Log (SEL):</strong>` + d.sel.map(e =>
+        `<div style="padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.04);">
+          <span class="badge ${e.severity === 'OK' ? 'ok' : 'warn'}">${e.severity}</span> ${e.message}
+        </div>`
+      ).join("")
+    : "";
+}
+
+async function idracPower(reset_type) {
+  if (!confirm(`Send Dell iDRAC power command "${reset_type}" to 192.168.1.196?`)) return;
+  try {
+    await api("/api/idrac/power", "POST", { reset_type });
+    showToast("iDRAC command dispatched: " + reset_type);
+    setTimeout(loadIdrac, 1500);
+  } catch (e) {
+    alert(e.message);
+  }
+}
+
+async function setIdracLed(state) {
+  try {
+    await api("/api/idrac/led", "POST", { state });
+    loadIdrac();
+  } catch (e) {
+    alert(e.message);
+  }
+}
+
+async function loadLogs() {
+  if (!STATE.perms.can_view_logs) return;
+  try {
+    const data = await api("/api/proxmox/logs");
+    STATE.logsData = data;
+    const failedCount = (data.tasks || []).filter(t => t.status && t.status !== "OK" && t.status !== "RUNNING").length
+      + (data.app_logs || []).filter(l => l.level === "ERROR").length;
+    document.getElementById("nav-err-count").textContent = failedCount;
+    renderLogs();
+  } catch (e) {
+    document.getElementById("logs-tbody").innerHTML = `<tr><td colspan="5">Failed to load logs: ${e.message}</td></tr>`;
+  }
+}
+
+function renderLogs() {
+  const mode = document.getElementById("log-view-mode").value;
+  const q = (document.getElementById("log-search").value || "").toLowerCase();
+  const tableWrap = document.getElementById("logs-table-wrap");
+  const rawWrap = document.getElementById("logs-raw-wrap");
+
+  if (mode === "syslog") {
+    tableWrap.classList.add("hidden");
+    rawWrap.classList.remove("hidden");
+    const lines = (STATE.logsData.syslog || [])
+      .map(s => s.t || JSON.stringify(s))
+      .filter(line => !q || line.toLowerCase().includes(q));
+    document.getElementById("logs-raw-terminal").textContent = lines.length
+      ? lines.join("\n")
+      : (STATE.logsData.syslog_note || "No syslog lines matched your filter.");
+    return;
+  }
+
+  tableWrap.classList.remove("hidden");
+  rawWrap.classList.add("hidden");
+
+  if (mode === "audit") {
+    const rows = (STATE.logsData.audit_logs || []).filter(a =>
+      !q || a.action.toLowerCase().includes(q) || a.username.toLowerCase().includes(q) || a.target.toLowerCase().includes(q)
+    );
+    document.getElementById("logs-tbody").innerHTML = rows.length
+      ? rows.map(a => `<tr>
+          <td>${a.timestamp}</td>
+          <td><strong>${a.action}</strong></td>
+          <td>${a.username}</td>
+          <td><span class="badge ok">${a.target}</span></td>
+          <td>${a.details || "--"}</td>
+        </tr>`).join("")
+      : `<tr><td colspan="5" style="color:var(--muted);">No audit entries recorded yet.</td></tr>`;
+    return;
+  }
+
+  if (mode === "app") {
+    const rows = (STATE.logsData.app_logs || []).filter(l =>
+      !q || l.message.toLowerCase().includes(q) || l.source.toLowerCase().includes(q)
+    );
+    document.getElementById("logs-tbody").innerHTML = rows.length
+      ? rows.map(l => `<tr>
+          <td>${l.timestamp}</td>
+          <td><strong>${l.source}</strong></td>
+          <td>System</td>
+          <td><span class="badge ${l.level === 'ERROR' ? 'err' : 'ok'}">${l.level}</span></td>
+          <td>${l.message}</td>
+        </tr>`).join("")
+      : `<tr><td colspan="5" style="color:var(--muted);">No system events recorded yet.</td></tr>`;
+    return;
+  }
+
+  let tasks = STATE.logsData.tasks || [];
+  if (mode === "errors") {
+    tasks = tasks.filter(t => t.status && t.status !== "OK" && t.status !== "RUNNING");
+  }
+  tasks = tasks.filter(t =>
+    !q ||
+    (t.type || "").toLowerCase().includes(q) ||
+    (t.status || "").toLowerCase().includes(q) ||
+    String(t.id || "").includes(q) ||
+    (t.user || "").toLowerCase().includes(q)
+  );
+
+  document.getElementById("logs-tbody").innerHTML = tasks.length
+    ? tasks.map(t => {
+        const dt = t.starttime ? new Date(t.starttime * 1000).toLocaleString() : "--";
+        const isOk = t.status === "OK";
+        const isRun = !t.status || t.status === "RUNNING";
+        const badgeCls = isOk ? "ok" : (isRun ? "" : "err");
+        return `<tr>
+          <td>${dt}</td>
+          <td><strong>${t.type || "Task"}</strong> ${t.id ? `(ID: ${t.id})` : ""}</td>
+          <td>${t.user || "--"}</td>
+          <td><span class="badge ${badgeCls}">${t.status || "RUNNING"}</span></td>
+          <td><button onclick="inspectTask('${encodeURIComponent(t.upid || '')}')">Inspect Output</button></td>
+        </tr>`;
+      }).join("")
+    : `<tr><td colspan="5" style="color:var(--muted);">No matching tasks or errors found.</td></tr>`;
+}
+
+async function inspectTask(encUpid) {
+  const upid = decodeURIComponent(encUpid);
+  if (!upid) return;
+  document.getElementById("task-modal-sub").textContent = upid;
+  document.getElementById("task-modal-terminal").textContent = "Fetching Proxmox task output...";
+  document.getElementById("task-modal").classList.remove("hidden");
+  try {
+    const res = await api(`/api/proxmox/task-log?upid=${encodeURIComponent(upid)}`);
+    document.getElementById("task-modal-terminal").textContent = res.log || "No output.";
+  } catch (e) {
+    document.getElementById("task-modal-terminal").textContent = "Error: " + e.message;
+  }
+}
+
+function exportLogs() {
+  const blob = new Blob([JSON.stringify(STATE.logsData, null, 2)], { type: "text/plain" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `proxmock-logs-${new Date().toISOString().slice(0,10)}.txt`;
+  a.click();
+}
+
+async function loadUpdates() {
+  const u = await api("/api/updates/status");
+  document.getElementById("pve-ver-badge").textContent = u.pveversion;
+  document.getElementById("upd-pve-ver").textContent = "Installed Build: " + u.pveversion;
+  document.getElementById("nav-upd-count").textContent = u.upgradable_count;
+  document.getElementById("upd-count-label").textContent = u.upgradable_count;
+  document.getElementById("repo-warning").classList.toggle("hidden", !u.enterprise_repo_enabled);
+  document.getElementById("upd-pkg-list").innerHTML = u.packages.length
+    ? u.packages.map(p => `<div style="padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.04);">${p}</div>`).join("")
+    : "All packages are up to date (or click Refresh Package Database).";
+}
+
+async function fixRepos() {
+  const term = document.getElementById("apt-terminal");
+  term.textContent = "Disabling enterprise subscription repositories and enabling pve-no-subscription...";
+  try {
+    const res = await api("/api/updates/fix-repos", "POST");
+    term.textContent = (res.actions || []).join("\n") + "\n\n" + (res.output || "");
+    setTimeout(loadUpdates, 3000);
+  } catch (e) {
+    term.textContent = "Error: " + e.message;
+  }
+}
+
+async function runUpdates() {
+  const term = document.getElementById("apt-terminal");
+  term.textContent = "Triggering APT package database refresh on OliversNAS...";
+  try {
+    const res = await api("/api/updates/run", "POST");
+    term.textContent = res.output || "Completed.";
+    setTimeout(loadUpdates, 3000);
+  } catch (e) {
+    term.textContent = "Error: " + e.message;
+  }
+}
+
+function applyRolePresetToForm(prefix, role) {
+  const presets = {
+    Admin:    { console: true,  guests: true,  edit: true,  create: true,  backups: true,  host: true,  idrac: true,  updates: true,  logs: true, settings: true },
+    Operator: { console: true,  guests: true,  edit: true,  create: true,  backups: true,  host: false, idrac: true,  updates: false, logs: true, settings: false },
+    Viewer:   { console: false, guests: false, edit: false, create: false, backups: false, host: false, idrac: false, updates: false, logs: true, settings: false }
+  };
+  const p = presets[role] || presets.Viewer;
+  document.getElementById(`${prefix}-p-console`).checked = p.console;
+  document.getElementById(`${prefix}-p-guests`).checked = p.guests;
+  document.getElementById(`${prefix}-p-edit`).checked = p.edit;
+  document.getElementById(`${prefix}-p-create`).checked = p.create;
+  document.getElementById(`${prefix}-p-backups`).checked = p.backups;
+  document.getElementById(`${prefix}-p-host`).checked = p.host;
+  document.getElementById(`${prefix}-p-idrac`).checked = p.idrac;
+  document.getElementById(`${prefix}-p-updates`).checked = p.updates;
+  document.getElementById(`${prefix}-p-logs`).checked = p.logs;
+  document.getElementById(`${prefix}-p-settings`).checked = p.settings;
+}
+
+function readPermCheckboxes(prefix) {
+  return {
+    can_open_console: document.getElementById(`${prefix}-p-console`).checked,
+    can_power_guests: document.getElementById(`${prefix}-p-guests`).checked,
+    can_edit_guests: document.getElementById(`${prefix}-p-edit`).checked,
+    can_create_guests: document.getElementById(`${prefix}-p-create`).checked,
+    can_manage_backups: document.getElementById(`${prefix}-p-backups`).checked,
+    can_power_host: document.getElementById(`${prefix}-p-host`).checked,
+    can_control_idrac: document.getElementById(`${prefix}-p-idrac`).checked,
+    can_manage_updates: document.getElementById(`${prefix}-p-updates`).checked,
+    can_view_logs: document.getElementById(`${prefix}-p-logs`).checked,
+    can_manage_settings: document.getElementById(`${prefix}-p-settings`).checked
+  };
+}
+
+function openPermModal(username) {
+  const u = STATE.usersList.find(x => x.username === username);
+  if (!u) return;
+  STATE.editPermUser = username;
+  document.getElementById("perm-modal-title").textContent = `Permissions for "${username}"`;
+  document.getElementById("edit-p-role").value = u.role || "Operator";
+  const p = u.permissions || {};
+  document.getElementById("edit-p-console").checked = !!p.can_open_console;
+  document.getElementById("edit-p-guests").checked = !!p.can_power_guests;
+  document.getElementById("edit-p-edit").checked = !!p.can_edit_guests;
+  document.getElementById("edit-p-create").checked = !!p.can_create_guests;
+  document.getElementById("edit-p-backups").checked = !!p.can_manage_backups;
+  document.getElementById("edit-p-host").checked = !!p.can_power_host;
+  document.getElementById("edit-p-idrac").checked = !!p.can_control_idrac;
+  document.getElementById("edit-p-updates").checked = !!p.can_manage_updates;
+  document.getElementById("edit-p-logs").checked = !!p.can_view_logs;
+  document.getElementById("edit-p-settings").checked = !!p.can_manage_settings;
+  document.getElementById("perm-modal").classList.remove("hidden");
+}
+
+async function saveUserPermissions() {
+  if (!STATE.editPermUser) return;
+  try {
+    await api("/api/users/permissions", "POST", {
+      username: STATE.editPermUser,
+      role: document.getElementById("edit-p-role").value,
+      permissions: readPermCheckboxes("edit")
+    });
+    document.getElementById("perm-modal").classList.add("hidden");
+    showToast(`Updated permissions for ${STATE.editPermUser}`);
+    loadUsersAndConfig();
+  } catch (e) {
+    alert(e.message);
+  }
+}
+
+async function loadUsersAndConfig() {
+  const cfg = await api("/api/config");
+  STATE.config = cfg;
+  STATE.bookmarks = Array.isArray(cfg.bookmarks) ? cfg.bookmarks : [];
+  STATE.wolDevices = Array.isArray(cfg.wol_devices) ? cfg.wol_devices : [];
+  applyThemeVars(cfg.ui);
+  renderBookmarksAndWol();
+
+  document.getElementById("cfg-pve-url").value = cfg.proxmox?.url || "";
+  document.getElementById("cfg-pve-node").value = cfg.proxmox?.node || "";
+  document.getElementById("cfg-pve-tid").value = cfg.proxmox?.token_id || "";
+  document.getElementById("cfg-pve-sec").value = cfg.proxmox?.token_secret || "";
+  document.getElementById("cfg-idrac-url").value = cfg.idrac?.url || "";
+  document.getElementById("cfg-idrac-user").value = cfg.idrac?.username || "";
+  document.getElementById("cfg-idrac-pass").value = cfg.idrac?.password || "";
+
+  document.getElementById("ui-title").value = cfg.ui?.app_title || "ProxMock Nexus";
+  document.getElementById("ui-sub").value = cfg.ui?.subtitle || "";
+  document.getElementById("ui-preset").value = cfg.ui?.theme_preset || "obsidian";
+  document.getElementById("ui-accent").value = cfg.ui?.accent_color || "#6366f1";
+  document.getElementById("ui-secondary").value = cfg.ui?.secondary_color || "#06b6d4";
+  document.getElementById("ui-blur").value = cfg.ui?.glass_blur ?? 16;
+  document.getElementById("blur-val").textContent = cfg.ui?.glass_blur ?? 16;
+  document.getElementById("ui-radius").value = cfg.ui?.border_radius ?? 14;
+  document.getElementById("rad-val").textContent = cfg.ui?.border_radius ?? 14;
+
+  document.getElementById("alert-enabled").checked = !!cfg.alerts?.enabled;
+  document.getElementById("alert-url").value = cfg.alerts?.webhook_url || "";
+  document.getElementById("alert-thresh").value = cfg.alerts?.storage_threshold || 85;
+
+  const pollSec = Math.max(5, Number(cfg.backend?.poll_interval_sec ?? 10));
+  document.getElementById("be-poll").value = pollSec;
+  document.getElementById("be-ssl").checked = cfg.proxmox?.verify_ssl ?? false;
+
+  clearInterval(POLL_TIMER);
+  POLL_TIMER = setInterval(() => loadOverview(), pollSec * 1000);
+
+  if (STATE.perms.can_manage_settings) {
+    try {
+      const ures = await api("/api/users");
+      STATE.usersList = ures.users || [];
+      document.getElementById("users-tbody").innerHTML = STATE.usersList.map(u => {
+        const canCon = u.permissions?.can_open_console;
+        return `<tr>
+          <td><strong>${u.username}</strong></td>
+          <td><span class="badge">${u.role}</span></td>
+          <td><span class="badge ${canCon ? 'ok' : 'err'}">${canCon ? 'Allowed' : 'Blocked'}</span></td>
+          <td>
+            ${u.username !== "admin"
+              ? `<div style="display:flex;gap:6px;">
+                   <button onclick="openPermModal('${u.username}')">Permissions</button>
+                   <button class="danger" onclick="deleteUser('${u.username}')">Remove</button>
+                 </div>`
+              : `<span class="badge">Full Root</span>`}
+          </td>
+        </tr>`;
+      }).join("");
+    } catch (_) {}
+  }
+}
+
+async function createUser() {
+  try {
+    await api("/api/users", "POST", {
+      username: document.getElementById("new-u-name").value,
+      password: document.getElementById("new-u-pass").value,
+      role: document.getElementById("new-u-role").value,
+      permissions: readPermCheckboxes("new")
+    });
+    document.getElementById("new-u-name").value = "";
+    document.getElementById("new-u-pass").value = "";
+    showToast("User account created.");
+    loadUsersAndConfig();
+  } catch (e) {
+    alert(e.message);
+  }
+}
+
+async function deleteUser(username) {
+  try {
+    await api("/api/users/delete", "POST", { username });
+    loadUsersAndConfig();
+  } catch (e) {
+    alert(e.message);
+  }
+}
+
+async function changePassword() {
+  try {
+    await api("/api/users/password", "POST", {
+      username: document.getElementById("pw-target").value,
+      new_password: document.getElementById("pw-new").value
+    });
+    document.getElementById("pw-new").value = "";
+    alert("Password updated successfully.");
+  } catch (e) {
+    alert(e.message);
+  }
+}
+
+async function saveBackendConfig() {
+  try {
+    await api("/api/config", "POST", {
+      proxmox: {
+        url: document.getElementById("cfg-pve-url").value,
+        node: document.getElementById("cfg-pve-node").value,
+        token_id: document.getElementById("cfg-pve-tid").value,
+        token_secret: document.getElementById("cfg-pve-sec").value,
+        verify_ssl: document.getElementById("be-ssl").checked
+      },
+      idrac: {
+        url: document.getElementById("cfg-idrac-url").value,
+        username: document.getElementById("cfg-idrac-user").value,
+        password: document.getElementById("cfg-idrac-pass").value,
+        verify_ssl: document.getElementById("be-ssl").checked
+      },
+      ui: {
+        app_title: document.getElementById("ui-title").value,
+        subtitle: document.getElementById("ui-sub").value,
+        theme_preset: document.getElementById("ui-preset").value,
+        accent_color: document.getElementById("ui-accent").value,
+        secondary_color: document.getElementById("ui-secondary").value,
+        glass_blur: Number(document.getElementById("ui-blur").value),
+        border_radius: Number(document.getElementById("ui-radius").value)
+      },
+      alerts: {
+        enabled: document.getElementById("alert-enabled").checked,
+        webhook_url: document.getElementById("alert-url").value,
+        storage_threshold: Number(document.getElementById("alert-thresh").value) || 85
+      },
+      backend: {
+        poll_interval_sec: Math.max(5, Number(document.getElementById("be-poll").value) || 10)
+      },
+      bookmarks: STATE.bookmarks,
+      wol_devices: STATE.wolDevices
+    });
+    showToast("All settings saved.");
+    await loadUsersAndConfig();
+    await refreshAll();
+  } catch (e) {
+    alert(e.message);
+  }
+}
+
+async function refreshAll(manual = false) {
+  if (IS_SYNCING) return;
+  IS_SYNCING = true;
+  const btn = document.getElementById("btn-sync-now");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "↻ Syncing...";
+  }
+  try {
+    await Promise.all([loadOverview(), loadIdrac()]);
+  } finally {
+    setTimeout(() => {
+      IS_SYNCING = false;
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "↻ Sync Now";
+      }
+    }, 2000);
+  }
+}
+
+async function bootApp(user) {
+  STATE.user = user;
+  STATE.perms = user.permissions || {};
+  document.getElementById("login-screen").classList.add("hidden");
+  document.getElementById("app-shell").classList.remove("hidden");
+  document.getElementById("current-user-name").textContent = user.display_name || user.username;
+  document.getElementById("current-user-role").textContent = "Role: " + user.role;
+  applyPermissionsToUI();
+  await loadUsersAndConfig();
+  await refreshAll();
+}
+
+(async function init() {
+  try {
+    const b = await fetch("/api/public/branding").then(r => r.json());
+    applyThemeVars(b.ui);
+  } catch (_) {}
+  if (TOKEN) {
+    try {
+      const me = await api("/api/auth/me");
+      bootApp(me.user);
+    } catch (_) {}
+  }
+})();
+</script>
+</body>
+</html>
