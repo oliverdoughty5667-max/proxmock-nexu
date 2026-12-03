@@ -14,4 +14,4 @@ A lightweight, self-hosted control plane and dashboard for **Proxmox VE** and **
 Run this single command as `root` in your **Proxmox VE node shell** to create a Debian 12 LXC container, set up a Proxmox API token, and start ProxMock Nexus:
 
 ```bash
-bash -c "$(curl -fsSL https://raw.githubusercontent.com/oliverdoughty5667-max/proxmock-nexu/main/install.sh)
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/oliverdoughty5667-max/proxmock-nexu/main/install.sh)"
