@@ -21,5 +21,14 @@ A lightweight, self-hosted control plane and dashboard for **Proxmox VE** and **
 
 Run this single command as `root` in your **Proxmox VE node shell** to create a Debian 12 LXC container, set up a Proxmox API token, and start ProxMock Nexus:
 
+# What to Enter at Each Prompt
+Container ID: Press Enter to use the CT number shown in brackets (or type another free number).
+Container Hostname: Press Enter for proxmock (or type a name).
+Rootfs Storage: Type local and press Enter (or press Enter if local is already shown).
+Template Storage: Type local and press Enter (or press Enter if local is already shown).
+Network Bridge: Press Enter for vmbr0.
+IPv4 CIDR: Press Enter for dhcp (or enter a static IP like 192.168.1.180/24).
+Gateway IP: Press Enter to skip if using dhcp, or enter your gateway IP if using a static IP.
+
 ```bash
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/oliverdoughty5667-max/proxmock-nexu/main/install.sh)"
