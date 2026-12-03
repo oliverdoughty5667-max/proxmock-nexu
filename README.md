@@ -9,6 +9,12 @@ A lightweight, self-hosted control plane and dashboard for **Proxmox VE** and **
 - **Dell iDRAC Telemetry:** Monitor system health, power wattage, temperatures, fan RPMs, PSU status, UID LED state, and power controls.
 - **Access & Audit Controls:** Manage user roles (`Admin`, `Operator`, `Viewer`), task and system logs, audit history, and webhook alerts.
 - <img width="1916" height="965" alt="image" src="https://github.com/user-attachments/assets/4511e334-b185-48f8-9175-d79eba38f510" />
+<img width="1918" height="966" alt="image" src="https://github.com/user-attachments/assets/ba261767-141d-4966-9c49-d3d7dee1c1d7" />
+<img width="1919" height="966" alt="image" src="https://github.com/user-attachments/assets/dc2b8fd9-0fad-4cd0-8194-033b65f5be18" />
+<img width="1918" height="967" alt="image" src="https://github.com/user-attachments/assets/933dfb67-4ecc-4ca6-8a6d-11d4f2fcc28d" />
+<img width="1879" height="433" alt="image" src="https://github.com/user-attachments/assets/612d5055-bd22-4555-a61b-597accc88c38" />
+
+
 
 
 ## Download & Install (Proxmox VE Host)
