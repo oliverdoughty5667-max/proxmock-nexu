@@ -8,6 +8,8 @@ A lightweight, self-hosted control plane and dashboard for **Proxmox VE** and **
 - **Browser Web Shell:** Open interactive shells via Proxmox `termproxy` WebSockets.
 - **Dell iDRAC Telemetry:** Monitor system health, power wattage, temperatures, fan RPMs, PSU status, UID LED state, and power controls.
 - **Access & Audit Controls:** Manage user roles (`Admin`, `Operator`, `Viewer`), task and system logs, audit history, and webhook alerts.
+- <img width="1916" height="965" alt="image" src="https://github.com/user-attachments/assets/4511e334-b185-48f8-9175-d79eba38f510" />
+
 
 ## Download & Install (Proxmox VE Host)
 
