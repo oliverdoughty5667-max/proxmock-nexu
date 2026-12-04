@@ -2333,54 +2333,206 @@ async function applyGitHubUpdate() {
 </script>
 
 
-<!-- ProxMock Nexus Corner Profile Menu -->
-<div id="pmn-profile-wrap" style="position:fixed;right:14px;top:14px;z-index:9999;font-family:system-ui,-apple-system,sans-serif;">
-  <button id="pmn-profile-btn" type="button" onclick="togglePmnProfileMenu(event)" style="display:flex;align-items:center;gap:8px;background:rgba(15,23,42,0.92);color:#f8fafc;border:1px solid rgba(148,163,184,0.3);border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:600;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.35);backdrop-filter:blur(6px);">
-    <span style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,#38bdf8,#fb923c);color:#0f172a;font-size:11px;font-weight:800;">👤</span>
-    <span id="pmn-profile-label">Profile</span>
-    <span style="opacity:0.7;font-size:10px;">▾</span>
+
+<!-- ProxMock Nexus Account & Profile System -->
+<div id="pmn-profile-wrap" class="hidden" style="position:fixed;right:16px;top:14px;z-index:9999;font-family:system-ui,-apple-system,sans-serif;">
+  <button id="pmn-profile-btn" type="button" onclick="openPmnAccountModal()" style="display:flex;align-items:center;gap:10px;background:rgba(15,23,42,0.94);color:#f8fafc;border:1px solid rgba(148,163,184,0.32);border-radius:999px;padding:5px 14px 5px 6px;font-size:12.5px;font-weight:600;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,0.4);backdrop-filter:blur(8px);">
+    <span id="pmn-avatar-circle" style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:#38bdf8;color:#0f172a;font-size:12px;font-weight:800;letter-spacing:0.5px;">AD</span>
+    <span style="display:flex;flex-direction:column;align-items:flex-start;line-height:1.15;">
+      <span id="pmn-profile-name" style="font-size:12.5px;font-weight:700;color:#f8fafc;">admin</span>
+      <span id="pmn-profile-role" style="font-size:10px;color:#94a3b8;text-transform:uppercase;letter-spacing:0.4px;">Admin</span>
+    </span>
+    <span style="opacity:0.7;font-size:11px;margin-left:2px;">⚙</span>
   </button>
-  <div id="pmn-profile-menu" style="display:none;position:absolute;right:0;top:42px;min-width:190px;background:#0f172a;color:#e2e8f0;border:1px solid rgba(148,163,184,0.28);border-radius:12px;padding:6px;box-shadow:0 12px 28px rgba(0,0,0,0.5);">
-    <button type="button" onclick="openPmnSection('settings')" style="display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:transparent;color:#f8fafc;border:none;border-radius:8px;padding:8px 10px;font-size:13px;cursor:pointer;">
-      <span>⚙</span>
-      <span>Settings</span>
-    </button>
-    <button type="button" onclick="openPmnSection('users')" style="display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:transparent;color:#cbd5e1;border:none;border-radius:8px;padding:8px 10px;font-size:13px;cursor:pointer;">
-      <span>👥</span>
-      <span>Users &amp; Roles</span>
-    </button>
-    <hr style="border:none;border-top:1px solid rgba(148,163,184,0.16);margin:4px 0;" />
-    <button type="button" onclick="if(typeof logout==='function')logout();" style="display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:transparent;color:#fca5a5;border:none;border-radius:8px;padding:8px 10px;font-size:13px;cursor:pointer;">
-      <span>↪</span>
-      <span>Sign Out</span>
-    </button>
+</div>
+
+<div id="pmn-account-modal" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(2,6,23,0.72);backdrop-filter:blur(5px);align-items:center;justify-content:center;padding:16px;font-family:system-ui,-apple-system,sans-serif;">
+  <div style="width:100%;max-width:440px;background:#0f172a;color:#f8fafc;border:1px solid rgba(148,163,184,0.28);border-radius:16px;padding:22px;box-shadow:0 24px 60px rgba(0,0,0,0.65);">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div id="pmn-modal-avatar" style="width:44px;height:44px;border-radius:50%;background:#38bdf8;color:#0f172a;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;">AD</div>
+        <div>
+          <div id="pmn-modal-title" style="font-size:16px;font-weight:800;">admin</div>
+          <div id="pmn-modal-sub" style="font-size:12px;color:#94a3b8;">@admin • Admin</div>
+        </div>
+      </div>
+      <button type="button" onclick="closePmnAccountModal()" style="background:transparent;border:none;color:#94a3b8;font-size:20px;cursor:pointer;line-height:1;">✕</button>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;">
+      <button type="button" onclick="closePmnAccountModal();openPmnSection('settings');" style="flex:1;background:#1e293b;color:#f8fafc;border:1px solid rgba(148,163,184,0.25);border-radius:8px;padding:8px 10px;font-size:12.5px;font-weight:600;cursor:pointer;">⚙ App Settings</button>
+      <button type="button" onclick="closePmnAccountModal();openPmnSection('users');" style="flex:1;background:#1e293b;color:#f8fafc;border:1px solid rgba(148,163,184,0.25);border-radius:8px;padding:8px 10px;font-size:12.5px;font-weight:600;cursor:pointer;">👥 Manage Accounts</button>
+    </div>
+
+    <div style="border-top:1px solid rgba(148,163,184,0.18);padding-top:14px;margin-bottom:14px;">
+      <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;color:#94a3b8;margin-bottom:10px;">Profile Customization</div>
+      <div style="display:grid;grid-template-columns:1fr 84px;gap:10px;margin-bottom:10px;">
+        <div>
+          <label style="display:block;font-size:12px;color:#cbd5e1;margin-bottom:4px;">Display Name</label>
+          <input id="pmn-acc-display" type="text" placeholder="e.g. Oliver" style="width:100%;box-sizing:border-box;background:#1e293b;color:#f8fafc;border:1px solid rgba(148,163,184,0.3);border-radius:8px;padding:8px 10px;font-size:13px;" />
+        </div>
+        <div>
+          <label style="display:block;font-size:12px;color:#cbd5e1;margin-bottom:4px;">Initials</label>
+          <input id="pmn-acc-initials" type="text" maxlength="2" placeholder="OL" style="width:100%;box-sizing:border-box;background:#1e293b;color:#f8fafc;border:1px solid rgba(148,163,184,0.3);border-radius:8px;padding:8px 10px;font-size:13px;text-transform:uppercase;text-align:center;" />
+        </div>
+      </div>
+      <label style="display:block;font-size:12px;color:#cbd5e1;margin-bottom:6px;">Avatar Accent Color</label>
+      <div id="pmn-color-swatches" style="display:flex;gap:8px;align-items:center;">
+        <button type="button" onclick="selectPmnAvatarColor('#38bdf8')" style="width:26px;height:26px;border-radius:50%;background:#38bdf8;border:2px solid #fff;cursor:pointer;"></button>
+        <button type="button" onclick="selectPmnAvatarColor('#fb923c')" style="width:26px;height:26px;border-radius:50%;background:#fb923c;border:2px solid transparent;cursor:pointer;"></button>
+        <button type="button" onclick="selectPmnAvatarColor('#22c55e')" style="width:26px;height:26px;border-radius:50%;background:#22c55e;border:2px solid transparent;cursor:pointer;"></button>
+        <button type="button" onclick="selectPmnAvatarColor('#a855f7')" style="width:26px;height:26px;border-radius:50%;background:#a855f7;border:2px solid transparent;cursor:pointer;"></button>
+        <button type="button" onclick="selectPmnAvatarColor('#f43f5e')" style="width:26px;height:26px;border-radius:50%;background:#f43f5e;border:2px solid transparent;cursor:pointer;"></button>
+        <input id="pmn-acc-color" type="hidden" value="#38bdf8" />
+      </div>
+    </div>
+
+    <div style="border-top:1px solid rgba(148,163,184,0.18);padding-top:14px;margin-bottom:14px;">
+      <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;color:#94a3b8;margin-bottom:10px;">Change Account Password</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div>
+          <label style="display:block;font-size:12px;color:#cbd5e1;margin-bottom:4px;">Current Password</label>
+          <input id="pmn-acc-curpw" type="password" placeholder="••••••••" style="width:100%;box-sizing:border-box;background:#1e293b;color:#f8fafc;border:1px solid rgba(148,163,184,0.3);border-radius:8px;padding:8px 10px;font-size:13px;" />
+        </div>
+        <div>
+          <label style="display:block;font-size:12px;color:#cbd5e1;margin-bottom:4px;">New Password</label>
+          <input id="pmn-acc-newpw" type="password" placeholder="Leave blank to keep" style="width:100%;box-sizing:border-box;background:#1e293b;color:#f8fafc;border:1px solid rgba(148,163,184,0.3);border-radius:8px;padding:8px 10px;font-size:13px;" />
+        </div>
+      </div>
+    </div>
+
+    <div id="pmn-acc-msg" style="font-size:12.5px;min-height:18px;margin-bottom:12px;color:#38bdf8;"></div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+      <button type="button" onclick="closePmnAccountModal();if(typeof logout==='function')logout();" style="background:rgba(239,68,68,0.15);color:#fca5a5;border:1px solid rgba(239,68,68,0.35);border-radius:8px;padding:8px 12px;font-size:12.5px;font-weight:600;cursor:pointer;">↪ Sign Out</button>
+      <button type="button" onclick="savePmnAccountProfile()" style="background:#38bdf8;color:#0f172a;border:none;border-radius:8px;padding:9px 16px;font-size:13px;font-weight:700;cursor:pointer;">Save Account Changes</button>
+    </div>
   </div>
 </div>
+
 <script>
-function togglePmnProfileMenu(e) {
-  if (e) e.stopPropagation();
-  const menu = document.getElementById("pmn-profile-menu");
-  if (!menu) return;
-  menu.style.display = (menu.style.display === "block") ? "none" : "block";
+let PMN_ACTIVE_PROFILE = null;
+
+function computeInitials(name, custom) {
+  if (custom && custom.trim()) return custom.trim().toUpperCase().slice(0, 2);
+  const clean = (name || "U").trim();
+  const parts = clean.split(/\s+/);
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return clean.slice(0, 2).toUpperCase();
 }
+
+function renderPmnProfileChip(p) {
+  PMN_ACTIVE_PROFILE = p;
+  const wrap = document.getElementById("pmn-profile-wrap");
+  if (!wrap) return;
+  wrap.classList.remove("hidden");
+  const disp = p.display_name || p.username || "User";
+  const role = p.role || "User";
+  const color = p.avatar_color || "#38bdf8";
+  const ini = computeInitials(disp, p.avatar_initials);
+
+  document.getElementById("pmn-profile-name").textContent = disp;
+  document.getElementById("pmn-profile-role").textContent = `${p.username} • ${role}`;
+  const circle = document.getElementById("pmn-avatar-circle");
+  circle.textContent = ini;
+  circle.style.background = color;
+
+  const modalAv = document.getElementById("pmn-modal-avatar");
+  if (modalAv) {
+    modalAv.textContent = ini;
+    modalAv.style.background = color;
+  }
+  const modalTitle = document.getElementById("pmn-modal-title");
+  if (modalTitle) modalTitle.textContent = disp;
+  const modalSub = document.getElementById("pmn-modal-sub");
+  if (modalSub) modalSub.textContent = `@${p.username} • ${role}`;
+}
+
+async function refreshPmnProfile() {
+  if (typeof TOKEN === "undefined" || !TOKEN) {
+    const wrap = document.getElementById("pmn-profile-wrap");
+    if (wrap) wrap.classList.add("hidden");
+    return;
+  }
+  try {
+    const p = await api("/api/profile", "GET");
+    renderPmnProfileChip(p);
+  } catch (e) {}
+}
+
+function selectPmnAvatarColor(hex) {
+  document.getElementById("pmn-acc-color").value = hex;
+  document.querySelectorAll("#pmn-color-swatches button").forEach(btn => {
+    btn.style.borderColor = (btn.style.backgroundColor && btn.style.background.includes(hex)) ? "#ffffff" : "transparent";
+  });
+  const modalAv = document.getElementById("pmn-modal-avatar");
+  if (modalAv) modalAv.style.background = hex;
+}
+
+function openPmnAccountModal() {
+  const modal = document.getElementById("pmn-account-modal");
+  if (!modal) return;
+  document.getElementById("pmn-acc-msg").textContent = "";
+  document.getElementById("pmn-acc-curpw").value = "";
+  document.getElementById("pmn-acc-newpw").value = "";
+  if (PMN_ACTIVE_PROFILE) {
+    document.getElementById("pmn-acc-display").value = PMN_ACTIVE_PROFILE.display_name || PMN_ACTIVE_PROFILE.username || "";
+    document.getElementById("pmn-acc-initials").value = PMN_ACTIVE_PROFILE.avatar_initials || "";
+    selectPmnAvatarColor(PMN_ACTIVE_PROFILE.avatar_color || "#38bdf8");
+  }
+  modal.style.display = "flex";
+}
+
+function closePmnAccountModal() {
+  const modal = document.getElementById("pmn-account-modal");
+  if (modal) modal.style.display = "none";
+}
+
+async function savePmnAccountProfile() {
+  const msgEl = document.getElementById("pmn-acc-msg");
+  msgEl.style.color = "#38bdf8";
+  msgEl.textContent = "Saving account changes...";
+  const payload = {
+    display_name: document.getElementById("pmn-acc-display").value.trim(),
+    avatar_initials: document.getElementById("pmn-acc-initials").value.trim().toUpperCase(),
+    avatar_color: document.getElementById("pmn-acc-color").value,
+    current_password: document.getElementById("pmn-acc-curpw").value,
+    new_password: document.getElementById("pmn-acc-newpw").value
+  };
+  try {
+    const res = await api("/api/profile", "POST", payload);
+    renderPmnProfileChip(res);
+    document.getElementById("pmn-acc-curpw").value = "";
+    document.getElementById("pmn-acc-newpw").value = "";
+    msgEl.style.color = "#4ade80";
+    msgEl.textContent = payload.new_password ? "Profile & password updated!" : "Profile customization saved!";
+  } catch (e) {
+    msgEl.style.color = "#fca5a5";
+    msgEl.textContent = e.message || "Failed to save account changes";
+  }
+}
+
 function openPmnSection(keyword) {
-  const menu = document.getElementById("pmn-profile-menu");
-  if (menu) menu.style.display = "none";
   const targets = Array.from(document.querySelectorAll("nav button, nav a, .nav-item, .tab-btn, button, a"));
   const match = targets.find(el => {
-    if (el.closest("#pmn-profile-wrap")) return false;
+    if (el.closest("#pmn-profile-wrap") || el.closest("#pmn-account-modal")) return false;
     const txt = (el.textContent || "").trim().toLowerCase();
     return txt === keyword || txt.includes(keyword);
   });
   if (match) match.click();
 }
-document.addEventListener("click", function(e) {
+
+setInterval(() => {
+  const loginScreen = document.getElementById("login-screen");
+  const isLoggedIn = loginScreen && loginScreen.classList.contains("hidden");
   const wrap = document.getElementById("pmn-profile-wrap");
-  const menu = document.getElementById("pmn-profile-menu");
-  if (wrap && menu && !wrap.contains(e.target)) {
-    menu.style.display = "none";
+  if (isLoggedIn && !PMN_ACTIVE_PROFILE) {
+    refreshPmnProfile();
+  } else if (!isLoggedIn && wrap) {
+    wrap.classList.add("hidden");
+    PMN_ACTIVE_PROFILE = null;
   }
-});
+}, 1200);
 </script>
 
 </body>

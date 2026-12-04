@@ -694,6 +694,20 @@ class ProxMockHandler(http.server.SimpleHTTPRequestHandler):
                 safe_cfg["proxmox"]["token_secret"] = "••••••••••••"
                 safe_cfg["idrac"]["password"] = "••••••••"
             return self.send_json(200, safe_cfg)
+        if path == "/api/profile":
+            sess = self.require_auth()
+            if not sess:
+                return
+            users = load_json(USERS_PATH, {})
+            u = users.get(sess["username"], {})
+            return self.send_json(200, {
+                "username": sess["username"],
+                "display_name": u.get("display_name", sess.get("display_name", sess["username"])),
+                "role": sess.get("role", u.get("role", "Viewer")),
+                "avatar_color": u.get("avatar_color", "#38bdf8"),
+                "avatar_initials": u.get("avatar_initials", ""),
+                "permissions": sess.get("permissions", {})
+            })
         if path == "/api/update/check":
             sess = self.require_auth("can_manage_settings")
             if not sess:
@@ -955,6 +969,50 @@ class ProxMockHandler(http.server.SimpleHTTPRequestHandler):
             if isinstance(body.get("wol_devices"), list):
                 cfg["wol_devices"] = body["wol_devices"]
             save_json(CONFIG_PATH, cfg)
+        if path == "/api/profile":
+            sess = self.require_auth()
+            if not sess:
+                return
+            users = load_json(USERS_PATH, {})
+            uname = sess["username"]
+            u = users.get(uname)
+            if not u:
+                return self.send_json(404, {"error": "User record not found"})
+            if "display_name" in body:
+                dn = str(body.get("display_name") or "").strip()
+                if dn:
+                    u["display_name"] = dn
+                    sess["display_name"] = dn
+            if "avatar_color" in body:
+                col = str(body.get("avatar_color") or "").strip()
+                if col.startswith("#") and len(col) in (4, 7):
+                    u["avatar_color"] = col
+            if "avatar_initials" in body:
+                ini = str(body.get("avatar_initials") or "").strip().upper()[:2]
+                u["avatar_initials"] = ini
+            new_pw = str(body.get("new_password") or "")
+            if new_pw:
+                cur_pw = str(body.get("current_password") or "")
+                if not verify_password(cur_pw, u):
+                    return self.send_json(400, {"error": "Current password is incorrect"})
+                if len(new_pw) < 4:
+                    return self.send_json(400, {"error": "New password must be at least 4 characters"})
+                creds = hash_password(new_pw)
+                if isinstance(creds, dict):
+                    u.update(creds)
+                else:
+                    u["password"] = creds
+                record_audit(uname, "Password Changed", "Self-Service Account")
+            save_json(USERS_PATH, users)
+            record_audit(uname, "Profile Updated", u.get("display_name", uname))
+            return self.send_json(200, {
+                "ok": True,
+                "username": uname,
+                "display_name": u.get("display_name", uname),
+                "role": u.get("role", sess.get("role", "Viewer")),
+                "avatar_color": u.get("avatar_color", "#38bdf8"),
+                "avatar_initials": u.get("avatar_initials", "")
+            })
         if path == "/api/update/apply":
             sess = self.require_auth("can_manage_settings")
             if not sess:
