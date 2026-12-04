@@ -1,4 +1,4 @@
-ProxMock Nexus
+# ProxMock Nexus
 
 A lightweight, self-hosted control plane and dashboard for Proxmox VE and Dell iDRAC (Redfish), designed to run inside an LXC container with zero external Python dependencies.
 
@@ -26,7 +26,7 @@ IPv4 CIDR: Press Enter for dhcp (or enter a static IP like 192.168.1.180/24).
 
 Gateway IP: Press Enter to skip if using dhcp, or enter your gateway IP if using a static IP.
 
-Download & Install (Proxmox VE Host)
+# Download & Install (Proxmox VE Host)
 
 Run this single command as root in your Proxmox VE node shell to create a Debian 12 LXC container, set up a Proxmox API token, and start ProxMock Nexus:
 
