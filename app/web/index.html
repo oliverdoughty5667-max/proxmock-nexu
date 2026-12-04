@@ -714,7 +714,7 @@
           </div>
           
           <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
-          <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;opacity:0.8;margin-bottom:8px;">v2.0 Proxmox, iDRAC &amp; Alert Controls</div>
+          <div id="pmn-v2-settings-card" style="background:rgba(15,23,42,0.55);border:1px solid rgba(56,189,248,0.28);border-radius:12px;padding:12px;margin:12px 0;"><div style="font-size:12.5px;font-weight:800;color:#38bdf8;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">⚡ v2.0 Proxmox, iDRAC &amp; Alert Controls</div>
           <div style="display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:8px;margin-bottom:8px;">
             <input id="pmn-snap-type" value="lxc" placeholder="Type (lxc/qemu)" />
             <input id="pmn-snap-vmid" value="115" placeholder="VMID" />
@@ -747,6 +747,7 @@
           <div id="pmn-sparkline-box" style="margin-bottom:8px;"></div>
           <pre id="pmn-v2-output" style="max-height:110px;overflow:auto;font-size:11.5px;background:rgba(2,6,23,0.55);border:1px solid var(--border);padding:8px;border-radius:8px;margin:0 0 12px;white-space:pre-wrap;">Ready in Settings.</pre>
 
+          </div>
           <div id="pmn-update-status" style="margin-top:10px;font-size:12.5px;color:#93c5fd;">Version v2.0.0 ready</div>
           </div>
         </div>
@@ -2370,7 +2371,7 @@ async function applyGitHubUpdate() {
 
 
 <!-- ProxMock Nexus Account & Profile System -->
-<div id="pmn-profile-wrap" class="hidden" style="position:fixed;right:16px;top:14px;z-index:9999;font-family:system-ui,-apple-system,sans-serif;">
+<div id="pmn-profile-wrap" class="hidden" style="position:fixed;left:16px;bottom:14px;z-index:9999;font-family:system-ui,-apple-system,sans-serif;">
   <button id="pmn-profile-btn" type="button" onclick="openPmnAccountModal()" style="display:flex;align-items:center;gap:10px;background:rgba(15,23,42,0.94);color:#f8fafc;border:1px solid rgba(148,163,184,0.32);border-radius:999px;padding:5px 14px 5px 6px;font-size:12.5px;font-weight:600;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,0.4);backdrop-filter:blur(8px);">
     <span id="pmn-avatar-circle" style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:#38bdf8;color:#0f172a;font-size:12px;font-weight:800;letter-spacing:0.5px;">AD</span>
     <span style="display:flex;flex-direction:column;align-items:flex-start;line-height:1.15;">
@@ -2456,7 +2457,26 @@ function computeInitials(name, custom) {
   return clean.slice(0, 2).toUpperCase();
 }
 
+
+function dockPmnProfileChip() {
+  const wrap = document.getElementById("pmn-profile-wrap");
+  if (!wrap || wrap.dataset.docked === "1") return;
+  const headerBar = document.querySelector("header .actions, header .header-actions, .topbar-right, .nav-actions, header > div:last-child");
+  if (headerBar && !headerBar.closest("#login-screen")) {
+    wrap.style.position = "relative";
+    wrap.style.left = "auto";
+    wrap.style.bottom = "auto";
+    wrap.style.right = "auto";
+    wrap.style.top = "auto";
+    wrap.style.display = "inline-flex";
+    wrap.style.marginLeft = "8px";
+    headerBar.insertBefore(wrap, headerBar.firstChild);
+    wrap.dataset.docked = "1";
+  }
+}
+
 function renderPmnProfileChip(p) {
+  dockPmnProfileChip();
   PMN_ACTIVE_PROFILE = p;
   const wrap = document.getElementById("pmn-profile-wrap");
   if (!wrap) return;
