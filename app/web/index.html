@@ -191,6 +191,7 @@
     .sidebar { border-right: none; border-bottom: 1px solid var(--border); }
   }
 </style>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cpolygon points='60,8 106,34 106,86 60,112 14,86 14,34' fill='%230f172a' stroke='%2338bdf8' stroke-width='8'/%3E%3Crect x='42' y='44' width='36' height='32' rx='5' fill='%231e293b' stroke='%23fb923c' stroke-width='4'/%3E%3C/svg%3E" />
 </head>
 <body>
 
@@ -200,6 +201,42 @@
 <div id="login-screen">
   <div class="glass login-box">
     <div class="badge" style="margin-bottom:14px;"><span class="dot on"></span> INFRASTRUCTURE CONTROL PLANE</div>
+    <svg width="56" height="56" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="ProxMock Nexus Logo" style="display:block;margin:0 auto 12px;">
+  <defs>
+    <linearGradient id="pmnHexGrad" x1="16" y1="12" x2="104" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#64748b"/>
+      <stop offset="50%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="pmnOrange" x1="25" y1="30" x2="55" y2="90" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fb923c"/>
+      <stop offset="100%" stop-color="#ea580c"/>
+    </linearGradient>
+    <linearGradient id="pmnCyan" x1="65" y1="30" x2="95" y2="90" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+  </defs>
+  <polygon points="60,8 106,34 106,86 60,112 14,86 14,34" fill="#111827" stroke="url(#pmnHexGrad)" stroke-width="6"/>
+  <polygon points="60,16 99,38 99,82 60,104 21,82 21,38" fill="#0b1120" stroke="#1e293b" stroke-width="2"/>
+  <path d="M60 24V36M34 42L44 48M34 78L44 72M60 96V84" stroke="url(#pmnOrange)" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="60" cy="24" r="4" fill="#fb923c"/>
+  <circle cx="34" cy="42" r="4" fill="#fb923c"/>
+  <circle cx="34" cy="78" r="4" fill="#fb923c"/>
+  <path d="M86 42L76 48M86 78L76 72" stroke="url(#pmnCyan)" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="86" cy="42" r="4" fill="#38bdf8"/>
+  <circle cx="86" cy="78" r="4" fill="#38bdf8"/>
+  <circle cx="60" cy="96" r="4" fill="#22d3ee"/>
+  <rect x="44" y="42" width="32" height="9" rx="3" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+  <rect x="44" y="55.5" width="32" height="9" rx="3" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+  <rect x="44" y="69" width="32" height="9" rx="3" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+  <circle cx="49" cy="46.5" r="1.6" fill="#fb923c"/><circle cx="53.5" cy="46.5" r="1.6" fill="#fb923c"/>
+  <circle cx="66.5" cy="46.5" r="1.6" fill="#38bdf8"/><circle cx="71" cy="46.5" r="1.6" fill="#38bdf8"/>
+  <circle cx="49" cy="60" r="1.6" fill="#fb923c"/><circle cx="53.5" cy="60" r="1.6" fill="#fb923c"/>
+  <circle cx="66.5" cy="60" r="1.6" fill="#38bdf8"/><circle cx="71" cy="60" r="1.6" fill="#38bdf8"/>
+  <circle cx="49" cy="73.5" r="1.6" fill="#fb923c"/><circle cx="53.5" cy="73.5" r="1.6" fill="#fb923c"/>
+  <circle cx="66.5" cy="73.5" r="1.6" fill="#38bdf8"/><circle cx="71" cy="73.5" r="1.6" fill="#38bdf8"/>
+</svg>
     <h1 id="login-title" style="font-size:24px;font-weight:800;margin-bottom:6px;">ProxMock Nexus</h1>
     <p style="color:var(--muted);font-size:13px;margin-bottom:22px;">Sign in to manage Proxmox VE (192.168.1.150) and Dell iDRAC (192.168.1.196).</p>
     <div style="margin-bottom:14px;">
@@ -663,6 +700,19 @@
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button class="primary" onclick="saveBackendConfig()">Save All Settings</button>
             <button onclick="exportConfigBackup()">⬇ Backup Config JSON</button>
+            <button class="secondary" id="btn-check-update" onclick="checkGitHubUpdate()">🔄 Check GitHub Update</button>
+            <button class="primary" id="btn-apply-update" onclick="applyGitHubUpdate()">⬆ Update from GitHub</button>
+          </div>
+          <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <label style="margin:0;">Theme:</label>
+            <select id="pmn-theme-select" onchange="setThemePreset(this.value)" style="width:auto;padding:5px 10px;">
+              <option value="slate">Dark Slate</option>
+              <option value="midnight">Midnight OLED</option>
+              <option value="contrast">High Contrast</option>
+            </select>
+            <span style="font-size:12px;opacity:0.75;">Tip: Press <strong>Ctrl+K</strong> for quick jump</span>
+          </div>
+          <div id="pmn-update-status" style="margin-top:10px;font-size:12.5px;color:#93c5fd;">Version v2.0.0 ready</div>
           </div>
         </div>
       </div>
@@ -2209,6 +2259,79 @@ async function bootApp(user) {
   <span style="opacity:0.5;margin:0 6px;">•</span>
   <a href="https://github.com/oliverdoughty5667-max/proxmock-nexu" target="_blank" rel="noopener noreferrer" style="color:#38bdf8;text-decoration:none;font-weight:600;">GitHub</a>
 </div>
+
+<script>
+// ProxMock Nexus v2.0.0 Client Enhancements: Theme Presets, GitHub Updater, Ctrl+K Palette
+(function initV2() {
+  const savedTheme = localStorage.getItem("pmn_theme") || "slate";
+  setThemePreset(savedTheme, false);
+
+  document.addEventListener("keydown", function(e) {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      openQuickJump();
+    }
+  });
+})();
+
+function setThemePreset(mode, save = true) {
+  const root = document.documentElement;
+  if (mode === "midnight") {
+    root.style.setProperty("--bg", "#030712");
+    root.style.setProperty("--panel", "#090d16");
+    root.style.setProperty("--border", "rgba(56,189,248,0.22)");
+  } else if (mode === "contrast") {
+    root.style.setProperty("--bg", "#000000");
+    root.style.setProperty("--panel", "#111827");
+    root.style.setProperty("--border", "rgba(255,255,255,0.45)");
+  } else {
+    root.style.removeProperty("--bg");
+    root.style.removeProperty("--panel");
+    root.style.removeProperty("--border");
+  }
+  const sel = document.getElementById("pmn-theme-select");
+  if (sel) sel.value = mode;
+  if (save) localStorage.setItem("pmn_theme", mode);
+}
+
+function openQuickJump() {
+  const target = prompt("Quick Jump (dashboard, nodes, guests, idrac, settings, shell):");
+  if (!target) return;
+  const clean = target.trim().toLowerCase();
+  const navBtn = Array.from(document.querySelectorAll("nav button, .nav-item, [data-tab], [data-section]"))
+    .find(el => (el.textContent || "").toLowerCase().includes(clean));
+  if (navBtn) navBtn.click();
+}
+
+async function checkGitHubUpdate() {
+  const statusEl = document.getElementById("pmn-update-status");
+  if (statusEl) statusEl.textContent = "Checking GitHub for latest commit...";
+  try {
+    const res = await api("/api/update/check", "GET");
+    if (statusEl) {
+      statusEl.textContent = res.update_available
+        ? `Update available (${res.latest_sha}): ${res.commit_message}`
+        : `Up to date on v${res.current_version} (${res.latest_sha || "main"})`;
+    }
+  } catch (e) {
+    if (statusEl) statusEl.textContent = "Update check failed: " + e.message;
+  }
+}
+
+async function applyGitHubUpdate() {
+  const statusEl = document.getElementById("pmn-update-status");
+  if (!confirm("Pull latest files from GitHub, preserve your settings/users, and restart ProxMock Nexus?")) return;
+  if (statusEl) statusEl.textContent = "Downloading update from GitHub and restarting...";
+  try {
+    const res = await api("/api/update/apply", "POST", {});
+    if (statusEl) statusEl.textContent = res.message || "Update applied. Reloading in 4 seconds...";
+    setTimeout(() => location.reload(), 4000);
+  } catch (e) {
+    if (statusEl) statusEl.textContent = "Update failed: " + e.message;
+  }
+}
+</script>
+
 </body>
 
 </html>

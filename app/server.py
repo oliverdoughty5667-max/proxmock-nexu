@@ -486,6 +486,60 @@ class ThreadedHTTPServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
     daemon_threads = True
 
 
+
+GITHUB_REPO_API = "https://api.github.com/repos/oliverdoughty5667-max/proxmock-nexu"
+GITHUB_RAW_BASE = "https://raw.githubusercontent.com/oliverdoughty5667-max/proxmock-nexu/main"
+APP_VERSION = "2.0.0"
+
+def check_github_update():
+    import urllib.request, json
+    req = urllib.request.Request(f"{GITHUB_REPO_API}/commits/main", headers={"User-Agent": "ProxMock-Nexus/2.0.0"})
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    latest_sha = (data.get("sha") or "")[:12]
+    commit_msg = ((data.get("commit") or {}).get("message") or "").splitlines()[0]
+    ver_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".remote_sha")
+    current_sha = ""
+    if os.path.exists(ver_file):
+        with open(ver_file, "r", encoding="utf-8") as vf:
+            current_sha = vf.read().strip()
+    return {
+        "current_version": APP_VERSION,
+        "latest_sha": latest_sha,
+        "current_sha": current_sha,
+        "commit_message": commit_msg,
+        "update_available": bool(latest_sha and latest_sha != current_sha)
+    }
+
+def apply_github_update():
+    import urllib.request, json, shutil, subprocess
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    backup_dir = "/tmp/proxmock_v2_backup"
+    shutil.rmtree(backup_dir, ignore_errors=True)
+    os.makedirs(backup_dir, exist_ok=True)
+    data_dir = os.path.join(base_dir, "data")
+    if os.path.exists(data_dir):
+        shutil.copytree(data_dir, os.path.join(backup_dir, "data"), dirs_exist_ok=True)
+    files_to_pull = [
+        ("app/server.py", os.path.join(base_dir, "server.py")),
+        ("app/web/index.html", os.path.join(base_dir, "web", "index.html")),
+    ]
+    for repo_rel, dest_path in files_to_pull:
+        req = urllib.request.Request(f"{GITHUB_RAW_BASE}/{repo_rel}", headers={"User-Agent": "ProxMock-Nexus/2.0.0"})
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            raw_bytes = resp.read()
+        os.makedirs(os.path.dirname(dest_path), exist_ok=True)
+        with open(dest_path, "wb") as out:
+            out.write(raw_bytes)
+    if os.path.exists(os.path.join(backup_dir, "data")):
+        shutil.copytree(os.path.join(backup_dir, "data"), data_dir, dirs_exist_ok=True)
+    info = check_github_update()
+    if info.get("latest_sha"):
+        with open(os.path.join(base_dir, ".remote_sha"), "w", encoding="utf-8") as vf:
+            vf.write(info["latest_sha"])
+    subprocess.Popen(["bash", "-c", "sleep 2 && systemctl restart proxmock-nexus"])
+    return {"ok": True, "version": APP_VERSION, "sha": info.get("latest_sha", ""), "message": "Update applied; restarting service..."}
+
 class ProxMockHandler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=WEB_DIR, **kwargs)
@@ -640,6 +694,14 @@ class ProxMockHandler(http.server.SimpleHTTPRequestHandler):
                 safe_cfg["proxmox"]["token_secret"] = "••••••••••••"
                 safe_cfg["idrac"]["password"] = "••••••••"
             return self.send_json(200, safe_cfg)
+        if path == "/api/update/check":
+            sess = self.require_auth("can_manage_settings")
+            if not sess:
+                return
+            try:
+                return self.send_json(200, check_github_update())
+            except Exception as e:
+                return self.send_json(500, {"error": str(e)})
         if path == "/api/users":
             sess = self.require_auth("can_manage_settings")
             if not sess:
@@ -893,6 +955,14 @@ class ProxMockHandler(http.server.SimpleHTTPRequestHandler):
             if isinstance(body.get("wol_devices"), list):
                 cfg["wol_devices"] = body["wol_devices"]
             save_json(CONFIG_PATH, cfg)
+        if path == "/api/update/apply":
+            sess = self.require_auth("can_manage_settings")
+            if not sess:
+                return
+            try:
+                return self.send_json(200, apply_github_update())
+            except Exception as e:
+                return self.send_json(500, {"error": str(e)})
             return self.send_json(200, {"ok": True, "config": cfg})
         if path == "/api/alerts/test":
             sess = self.require_auth("can_manage_settings")

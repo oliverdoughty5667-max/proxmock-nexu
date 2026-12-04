@@ -2,6 +2,25 @@
 set -euo pipefail
 
 REPO_RAW_URL="${PROXMOCK_REPO_URL:-https://raw.githubusercontent.com/oliverdoughty5667-max/proxmock-nexu/main}"
+
+if [[ "${1:-}" == "--update" ]]; then
+  echo "=== ProxMock Nexus Container Updater ==="
+  TARGET_CTID="${2:-$(pct list | awk '/proxmock/ {print $1; exit}')}"
+  [[ -n "$TARGET_CTID" ]] || { echo "Error: Specify CTID: $0 --update <CTID>" >&2; exit 1; }
+  echo "Updating container $TARGET_CTID from $REPO_RAW_URL ..."
+  pct exec "$TARGET_CTID" -- bash -c "
+    mkdir -p /tmp/pmn_upd /opt/proxmock/data
+    cp -a /opt/proxmock/data/. /tmp/pmn_upd/ 2>/dev/null || true
+    curl -fsSL '${REPO_RAW_URL}/app/server.py' -o /opt/proxmock/server.py
+    curl -fsSL '${REPO_RAW_URL}/app/web/index.html' -o /opt/proxmock/web/index.html
+    cp -a /tmp/pmn_upd/. /opt/proxmock/data/ 2>/dev/null || true
+    rm -rf /tmp/pmn_upd
+    systemctl restart proxmock-nexus.service
+  "
+  echo "Container $TARGET_CTID updated and restarted."
+  exit 0
+fi
+
 APP_PORT="${PROXMOCK_PORT:-3080}"
 
 [[ $EUID -eq 0 ]] || { echo "Error: Run as root on a Proxmox VE host." >&2; exit 1; }
