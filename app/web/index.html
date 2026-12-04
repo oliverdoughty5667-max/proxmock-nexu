@@ -714,40 +714,6 @@
           </div>
           
           <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
-          <div id="pmn-v2-settings-card" style="background:rgba(15,23,42,0.55);border:1px solid rgba(56,189,248,0.28);border-radius:12px;padding:12px;margin:12px 0;"><div style="font-size:12.5px;font-weight:800;color:#38bdf8;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">⚡ v2.0 Proxmox, iDRAC &amp; Alert Controls</div>
-          <div style="display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:8px;margin-bottom:8px;">
-            <input id="pmn-snap-type" value="lxc" placeholder="Type (lxc/qemu)" />
-            <input id="pmn-snap-vmid" value="115" placeholder="VMID" />
-            <input id="pmn-snap-name" placeholder="Snapshot name" />
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-            <button type="button" class="secondary" onclick="pmnSnapshotAction('create')">+ Snapshot</button>
-            <button type="button" class="secondary" onclick="pmnSnapshotAction('rollback')">↺ Rollback</button>
-            <button type="button" class="secondary" onclick="pmnTriggerBackup()">📦 Backup Now</button>
-            <button type="button" class="secondary" onclick="pmnLoadZfs()">💾 ZFS Status</button>
-            <button type="button" class="secondary" onclick="pmnTestWebhook()">🔔 Test Webhook</button>
-          </div>
-
-          <div style="display:grid;grid-template-columns:1fr auto 1fr auto;gap:8px;align-items:center;margin-bottom:10px;">
-            <select id="pmn-idrac-thermal">
-              <option value="Default">Thermal: Default</option>
-              <option value="Performance">Thermal: Performance</option>
-              <option value="MinimumPower">Thermal: Minimum Power</option>
-            </select>
-            <button type="button" class="secondary" onclick="pmnSetIdracThermal()">Set Thermal</button>
-            <select id="pmn-idrac-boot">
-              <option value="None">Boot: Normal</option>
-              <option value="Pxe">Boot: PXE</option>
-              <option value="BiosSetup">Boot: BIOS</option>
-              <option value="Cd">Boot: Virtual CD</option>
-            </select>
-            <button type="button" class="secondary" onclick="pmnSetIdracBoot()">Set Boot</button>
-          </div>
-
-          <div id="pmn-sparkline-box" style="margin-bottom:8px;"></div>
-          <pre id="pmn-v2-output" style="max-height:110px;overflow:auto;font-size:11.5px;background:rgba(2,6,23,0.55);border:1px solid var(--border);padding:8px;border-radius:8px;margin:0 0 12px;white-space:pre-wrap;">Ready in Settings.</pre>
-
-          </div>
           <div id="pmn-update-status" style="margin-top:10px;font-size:12.5px;color:#93c5fd;">Version v2.0.0 ready</div>
           </div>
         </div>
@@ -2707,6 +2673,62 @@ async function pmnTestWebhook() {
     <div id="pmn-cmd-list" style="max-height:240px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;"></div>
   </div>
 </div>
+
+
+<!-- ProxMock Nexus v2.0 Sidebar Controls -->
+<div id="pmn-sidebar-v2" style="margin-top:12px;padding:10px;border-radius:10px;background:rgba(15,23,42,0.7);border:1px solid rgba(148,163,184,0.22);font-size:12px;">
+  <button type="button" onclick="togglePmnSidebarV2()" style="width:100%;display:flex;justify-content:space-between;align-items:center;background:transparent;border:none;color:#f8fafc;font-weight:700;font-size:12px;cursor:pointer;padding:2px 0;">
+    <span>⚡ v2.0 Controls</span>
+    <span id="pmn-sb-arrow">▾</span>
+  </button>
+  <div id="pmn-sb-body" style="margin-top:8px;display:flex;flex-direction:column;gap:6px;">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+      <input id="pmn-snap-type" value="lxc" placeholder="lxc/qemu" style="padding:5px 7px;font-size:11.5px;" />
+      <input id="pmn-snap-vmid" value="115" placeholder="VMID" style="padding:5px 7px;font-size:11.5px;" />
+    </div>
+    <input id="pmn-snap-name" placeholder="Snapshot name" style="padding:5px 7px;font-size:11.5px;" />
+    <div style="display:flex;gap:4px;flex-wrap:wrap;">
+      <button type="button" class="secondary" style="padding:4px 7px;font-size:11px;" onclick="pmnSnapshotAction('create')">+ Snap</button>
+      <button type="button" class="secondary" style="padding:4px 7px;font-size:11px;" onclick="pmnSnapshotAction('rollback')">↺ Roll</button>
+      <button type="button" class="secondary" style="padding:4px 7px;font-size:11px;" onclick="pmnTriggerBackup()">📦 Bak</button>
+    </div>
+    <div style="display:flex;gap:4px;flex-wrap:wrap;">
+      <button type="button" class="secondary" style="padding:4px 7px;font-size:11px;" onclick="pmnLoadZfs()">💾 ZFS</button>
+      <button type="button" class="secondary" style="padding:4px 7px;font-size:11px;" onclick="pmnTestWebhook()">🔔 Alert</button>
+      <button type="button" class="secondary" style="padding:4px 7px;font-size:11px;" onclick="openPmnCmdPalette()">⌘ K</button>
+    </div>
+    <select id="pmn-idrac-thermal" onchange="pmnSetIdracThermal()" style="padding:5px 7px;font-size:11.5px;">
+      <option value="Default">Thermal: Default</option>
+      <option value="Performance">Thermal: Performance</option>
+      <option value="MinimumPower">Thermal: Min Power</option>
+    </select>
+    <select id="pmn-idrac-boot" onchange="pmnSetIdracBoot()" style="padding:5px 7px;font-size:11.5px;">
+      <option value="None">Next Boot: Normal</option>
+      <option value="Pxe">Next Boot: PXE</option>
+      <option value="BiosSetup">Next Boot: BIOS</option>
+      <option value="Cd">Next Boot: Virtual CD</option>
+    </select>
+    <div id="pmn-sparkline-box"></div>
+    <pre id="pmn-v2-output" style="max-height:80px;overflow:auto;font-size:10.5px;background:rgba(2,6,23,0.65);padding:6px;border-radius:6px;margin:0;white-space:pre-wrap;">Ready.</pre>
+  </div>
+</div>
+<script>
+function togglePmnSidebarV2() {
+  const body = document.getElementById("pmn-sb-body");
+  const arr = document.getElementById("pmn-sb-arrow");
+  if (!body) return;
+  const hidden = body.style.display === "none";
+  body.style.display = hidden ? "flex" : "none";
+  if (arr) arr.textContent = hidden ? "▾" : "▸";
+}
+(function dockPmnSidebarV2() {
+  const box = document.getElementById("pmn-sidebar-v2");
+  const sb = document.querySelector("aside, .sidebar, #sidebar, nav.sidebar, .nav-sidebar");
+  if (box && sb && !sb.contains(box)) {
+    sb.appendChild(box);
+  }
+})();
+</script>
 
 </body>
 
