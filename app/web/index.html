@@ -2332,6 +2332,57 @@ async function applyGitHubUpdate() {
 }
 </script>
 
+
+<!-- ProxMock Nexus Corner Profile Menu -->
+<div id="pmn-profile-wrap" style="position:fixed;right:14px;top:14px;z-index:9999;font-family:system-ui,-apple-system,sans-serif;">
+  <button id="pmn-profile-btn" type="button" onclick="togglePmnProfileMenu(event)" style="display:flex;align-items:center;gap:8px;background:rgba(15,23,42,0.92);color:#f8fafc;border:1px solid rgba(148,163,184,0.3);border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:600;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.35);backdrop-filter:blur(6px);">
+    <span style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,#38bdf8,#fb923c);color:#0f172a;font-size:11px;font-weight:800;">👤</span>
+    <span id="pmn-profile-label">Profile</span>
+    <span style="opacity:0.7;font-size:10px;">▾</span>
+  </button>
+  <div id="pmn-profile-menu" style="display:none;position:absolute;right:0;top:42px;min-width:190px;background:#0f172a;color:#e2e8f0;border:1px solid rgba(148,163,184,0.28);border-radius:12px;padding:6px;box-shadow:0 12px 28px rgba(0,0,0,0.5);">
+    <button type="button" onclick="openPmnSection('settings')" style="display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:transparent;color:#f8fafc;border:none;border-radius:8px;padding:8px 10px;font-size:13px;cursor:pointer;">
+      <span>⚙</span>
+      <span>Settings</span>
+    </button>
+    <button type="button" onclick="openPmnSection('users')" style="display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:transparent;color:#cbd5e1;border:none;border-radius:8px;padding:8px 10px;font-size:13px;cursor:pointer;">
+      <span>👥</span>
+      <span>Users &amp; Roles</span>
+    </button>
+    <hr style="border:none;border-top:1px solid rgba(148,163,184,0.16);margin:4px 0;" />
+    <button type="button" onclick="if(typeof logout==='function')logout();" style="display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:transparent;color:#fca5a5;border:none;border-radius:8px;padding:8px 10px;font-size:13px;cursor:pointer;">
+      <span>↪</span>
+      <span>Sign Out</span>
+    </button>
+  </div>
+</div>
+<script>
+function togglePmnProfileMenu(e) {
+  if (e) e.stopPropagation();
+  const menu = document.getElementById("pmn-profile-menu");
+  if (!menu) return;
+  menu.style.display = (menu.style.display === "block") ? "none" : "block";
+}
+function openPmnSection(keyword) {
+  const menu = document.getElementById("pmn-profile-menu");
+  if (menu) menu.style.display = "none";
+  const targets = Array.from(document.querySelectorAll("nav button, nav a, .nav-item, .tab-btn, button, a"));
+  const match = targets.find(el => {
+    if (el.closest("#pmn-profile-wrap")) return false;
+    const txt = (el.textContent || "").trim().toLowerCase();
+    return txt === keyword || txt.includes(keyword);
+  });
+  if (match) match.click();
+}
+document.addEventListener("click", function(e) {
+  const wrap = document.getElementById("pmn-profile-wrap");
+  const menu = document.getElementById("pmn-profile-menu");
+  if (wrap && menu && !wrap.contains(e.target)) {
+    menu.style.display = "none";
+  }
+});
+</script>
+
 </body>
 
 </html>
