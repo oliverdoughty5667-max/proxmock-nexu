@@ -1,21 +1,33 @@
-# ProxMockNexus
+ProxMock Nexus
 
-[![Proxmox VE](https://img.shields.io/badge/Proxmox%20VEX-LXC%20%26%20API-E57000?style=for-the-badge)(https://www.proxmox.com/)
-[![Dell iDRAC](https://img.shiields.io/badge/Dell%20iDRAC-Redfish-007DB8_style=for-the-badge)(https://www.dell.com/)
-[![Python](https://img.shields.io/badge/Python-Zero%20External%20Deps-3776AB?style=for-the-badge)(https://www.python.org/)
-[![Status](https://img.shields.io/badge/Release-v1.0.0-2EA043?style=for-the-badge)(https://github.com/oliverdoughty5667-max/proxmock-nexu/releases)
+A lightweight, self-hosted control plane and dashboard for Proxmox VE and Dell iDRAC (Redfish), designed to run inside an LXC container with zero external Python dependencies.
 
-Self-hosted control plane and dashboard for **Proxmox VE** and **Dell iDRAC (Redfish)** runnb[œÚYHHXšX[ˆLˆÈÛÛZ[™\ˆÚ]™\›È^\›˜[]Ûˆ\[™[˜ÚY\Ë‚‚‹KKB‚ˆÈÈ™X]\™\Â‚‹H
-Š”›Ş[ØÚÈ‘HX[˜YÙ[Y[ŠŠˆ]™H›ÙH[[Y]KİÜ˜YÙH[™‘”Èİ]\ËŞ\İ[HÙ\šXÙ\Ë“\Ë[™ÈÛÛZ[™\œÈÚ]Z[Z[ˆØXÚ[™È[™XÚ[™Ë‚‹H
-Šœ›İÜÙ\ˆÙXˆÚ[ŠŠˆ[\˜Xİ]™H\›Z[˜[XØÙ\ÜÈİ˜ZYÚœ›ÛHHÙXˆ[\™˜XÙK‚‹H
-Š‘[QPÈ
-™Yš\Ú
-NŠŠˆ[Ûš]ÜˆİÙ\ˆ˜]Ë[\\˜]\™\Ë˜[ˆÜYYË[™ÕHX[\ÈÙÙÛHRQ\È[™šYÙÙ\ˆİÙ\ˆXİ[ÛœË‚‹H
-Š“Ü\˜][ÛœÈ	ˆÙXİ\š]NŠŠˆ›ÛKX˜\ÙY\Ù\œËŞ\İ[H[™\ÚÈÙÜË]Y]\İÜK[™ÙXšÛÚÈ›İYšXØ][ÛœË‚‚‹KKB‚ˆÈÈ]ZXÚÈ[œİ[‚”[ˆ\È›Ûİ[ˆ[İ\ˆ
-Š”›Ş[Ş‘HÜİÚ[
-Š‚‚˜˜\ÚXÈ‰
-İ\›YœÔÓÎ‹ËÜ˜]Ë™Ú]X\Ù\˜ÛÛ[˜ÛÛKÛÛ]™\™İYÚMMË[X^Ü›Ş[ØÚË[™^KÛXZ[‹Ú[œİ[œÚ
-H‚‚ˆÈÈÈ›Û\İZYB‚Ÿ›Û\Ú]È[\ˆŸ‹KKH‹KKKKKKKKKKKHŸ
-ŠÛÛZ[™\ˆQ
-Šˆ™\ÜÈ
-Š‘[\ŠŠˆ›ÜˆHİYÙÙ\İY
+What It Does
+
+Proxmox VE Monitoring & Control: View node CPU, RAM, storage pools, ZFS, services, VMs, and LXC containers with built-in request caching and pacing to prevent Proxmox API worker stalls.
+Browser Web Shell: Open interactive shells via Proxmox termproxy WebSockets.
+Dell iDRAC Telemetry: Monitor system health, power wattage, temperatures, fan RPMs, PSU status, UID LED state, and power controls.
+Access & Audit Controls: Manage user roles (Admin, Operator, Viewer), task and system logs, audit history, and webhook alerts.
+image
+image image image image
+What to Enter at Each Prompt
+
+Container ID: Press Enter to use the CT number shown in brackets (or type another free number).
+
+Container Hostname: Press Enter for proxmock (or type a name).
+
+Rootfs Storage: Type local and press Enter (or press Enter if local is already shown).
+
+Template Storage: Type local and press Enter (or press Enter if local is already shown).
+
+Network Bridge: Press Enter for vmbr0.
+
+IPv4 CIDR: Press Enter for dhcp (or enter a static IP like 192.168.1.180/24).
+
+Gateway IP: Press Enter to skip if using dhcp, or enter your gateway IP if using a static IP.
+
+Download & Install (Proxmox VE Host)
+
+Run this single command as root in your Proxmox VE node shell to create a Debian 12 LXC container, set up a Proxmox API token, and start ProxMock Nexus:
+
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/oliverdoughty5667-max/proxmock-nexu/main/install.sh)"
