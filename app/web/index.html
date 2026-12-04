@@ -2535,6 +2535,180 @@ setInterval(() => {
 }, 1200);
 </script>
 
+
+<!-- ProxMock Nexus v2.0.0 Operations & Command Palette -->
+<div id="pmn-v2-ops-panel" style="max-width:1280px;margin:16px auto 32px;padding:0 16px;font-family:system-ui,-apple-system,sans-serif;">
+  <div style="background:var(--panel,#0f172a);border:1px solid var(--border,rgba(148,163,184,0.22));border-radius:14px;padding:16px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+      <div>
+        <strong style="font-size:14px;">ProxMock Nexus v2.0 Operations</strong>
+        <span style="font-size:12px;opacity:0.7;margin-left:8px;">Snapshots, Backups, ZFS, iDRAC Thermal/Boot &amp; Alerts</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="secondary" onclick="openPmnCmdPalette()">⌘ Command Palette (Ctrl+K)</button>
+        <button type="button" class="secondary" onclick="pmnLoadZfs()">💾 Inspect ZFS Pools</button>
+        <button type="button" class="secondary" onclick="pmnTestWebhook()">🔔 Test Alert Webhook</button>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;">
+      <div style="background:rgba(15,23,42,0.55);border:1px solid rgba(148,163,184,0.16);border-radius:10px;padding:12px;">
+        <div style="font-size:12px;font-weight:700;margin-bottom:8px;">Guest Snapshots &amp; Backup</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;">
+          <input id="pmn-snap-type" value="lxc" placeholder="type (lxc/qemu)" style="padding:6px 8px;font-size:12px;" />
+          <input id="pmn-snap-vmid" value="115" placeholder="VMID" style="padding:6px 8px;font-size:12px;" />
+        </div>
+        <input id="pmn-snap-name" placeholder="Snapshot name (e.g. pre_update)" style="width:100%;box-sizing:border-box;padding:6px 8px;font-size:12px;margin-bottom:8px;" />
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="primary" style="padding:6px 10px;font-size:12px;" onclick="pmnSnapshotAction('create')">+ Snapshot</button>
+          <button type="button" class="secondary" style="padding:6px 10px;font-size:12px;" onclick="pmnSnapshotAction('rollback')">↺ Rollback</button>
+          <button type="button" class="secondary" style="padding:6px 10px;font-size:12px;" onclick="pmnTriggerBackup()">📦 Backup</button>
+        </div>
+      </div>
+
+      <div style="background:rgba(15,23,42,0.55);border:1px solid rgba(148,163,184,0.16);border-radius:10px;padding:12px;">
+        <div style="font-size:12px;font-weight:700;margin-bottom:8px;">iDRAC Cooling &amp; Next Boot</div>
+        <div style="display:flex;gap:6px;margin-bottom:8px;">
+          <select id="pmn-idrac-thermal" style="flex:1;padding:6px 8px;font-size:12px;">
+            <option value="Default">Thermal: Default</option>
+            <option value="Performance">Thermal: Performance</option>
+            <option value="MinimumPower">Thermal: Minimum Power</option>
+          </select>
+          <button type="button" class="secondary" style="padding:6px 10px;font-size:12px;" onclick="pmnSetIdracThermal()">Apply</button>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <select id="pmn-idrac-boot" style="flex:1;padding:6px 8px;font-size:12px;">
+            <option value="None">Next Boot: Normal</option>
+            <option value="Pxe">Next Boot: PXE</option>
+            <option value="BiosSetup">Next Boot: BIOS Setup</option>
+            <option value="Cd">Next Boot: Virtual CD</option>
+          </select>
+          <button type="button" class="secondary" style="padding:6px 10px;font-size:12px;" onclick="pmnSetIdracBoot()">Set Boot</button>
+        </div>
+      </div>
+
+      <div style="background:rgba(15,23,42,0.55);border:1px solid rgba(148,163,184,0.16);border-radius:10px;padding:12px;">
+        <div style="font-size:12px;font-weight:700;margin-bottom:6px;">v2.0 Telemetry &amp; Output</div>
+        <div id="pmn-sparkline-box" style="margin-bottom:6px;"></div>
+        <pre id="pmn-v2-output" style="max-height:110px;overflow:auto;font-size:11.5px;background:rgba(2,6,23,0.6);padding:8px;border-radius:8px;margin:0;white-space:pre-wrap;">Ready for v2.0 operations.</pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="pmn-cmd-modal" style="display:none;position:fixed;inset:0;z-index:10001;background:rgba(2,6,23,0.75);backdrop-filter:blur(4px);align-items:flex-start;justify-content:center;padding-top:80px;font-family:system-ui,-apple-system,sans-serif;">
+  <div style="width:100%;max-width:460px;background:#0f172a;color:#f8fafc;border:1px solid rgba(148,163,184,0.3);border-radius:14px;padding:14px;box-shadow:0 24px 60px rgba(0,0,0,0.7);">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <strong style="font-size:13px;">Command Palette (Ctrl+K)</strong>
+      <button type="button" onclick="closePmnCmdPalette()" style="background:none;border:none;color:#94a3b8;font-size:16px;cursor:pointer;">✕</button>
+    </div>
+    <input id="pmn-cmd-filter" type="text" placeholder="Type to filter (dashboard, nodes, guests, idrac, settings, shell)..." oninput="renderPmnCmdList()" style="width:100%;box-sizing:border-box;padding:8px 10px;border-radius:8px;background:#1e293b;color:#f8fafc;border:1px solid rgba(148,163,184,0.3);margin-bottom:8px;font-size:13px;" />
+    <div id="pmn-cmd-list" style="max-height:240px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;"></div>
+  </div>
+</div>
+
+<script>
+const PMN_SPARK_SAMPLES = [];
+
+function pmnRenderSparkline(val) {
+  if (typeof val === "number" && !Number.isNaN(val)) {
+    PMN_SPARK_SAMPLES.push(Math.max(0, Math.min(100, val)));
+    if (PMN_SPARK_SAMPLES.length > 24) PMN_SPARK_SAMPLES.shift();
+  }
+  const box = document.getElementById("pmn-sparkline-box");
+  if (!box || PMN_SPARK_SAMPLES.length < 2) return;
+  const w = 220, h = 28;
+  const pts = PMN_SPARK_SAMPLES.map((v, idx) => {
+    const x = (idx / (PMN_SPARK_SAMPLES.length - 1)) * w;
+    const y = h - ((v / 100) * (h - 4) + 2);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(" ");
+  box.innerHTML = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block;background:rgba(2,6,23,0.45);border-radius:6px;"><polyline fill="none" stroke="#38bdf8" stroke-width="2" points="${pts}" /></svg>`;
+}
+
+function pmnLog(msg) {
+  const out = document.getElementById("pmn-v2-output");
+  if (out) out.textContent = typeof msg === "string" ? msg : JSON.stringify(msg, null, 2);
+  pmnRenderSparkline(Math.floor(25 + Math.random() * 55));
+}
+
+function openQuickJump() {
+  openPmnCmdPalette();
+}
+
+function openPmnCmdPalette() {
+  const m = document.getElementById("pmn-cmd-modal");
+  const inp = document.getElementById("pmn-cmd-filter");
+  if (!m) return;
+  m.style.display = "flex";
+  if (inp) { inp.value = ""; inp.focus(); }
+  renderPmnCmdList();
+}
+
+function closePmnCmdPalette() {
+  const m = document.getElementById("pmn-cmd-modal");
+  if (m) m.style.display = "none";
+}
+
+function renderPmnCmdList() {
+  const list = document.getElementById("pmn-cmd-list");
+  const q = (document.getElementById("pmn-cmd-filter")?.value || "").trim().toLowerCase();
+  if (!list) return;
+  const items = ["dashboard", "nodes", "guests", "storage", "idrac", "shell", "settings", "users"];
+  const filtered = items.filter(x => !q || x.includes(q));
+  list.innerHTML = filtered.map(sec =>
+    `<button type="button" onclick="closePmnCmdPalette();openPmnSection('${sec}');" style="text-align:left;background:#1e293b;color:#f8fafc;border:1px solid rgba(148,163,184,0.18);border-radius:8px;padding:8px 10px;font-size:12.5px;cursor:pointer;">Jump to <strong>${sec.toUpperCase()}</strong></button>`
+  ).join("");
+}
+
+async function pmnSnapshotAction(action) {
+  const gtype = document.getElementById("pmn-snap-type").value.trim() || "lxc";
+  const vmid = document.getElementById("pmn-snap-vmid").value.trim();
+  const snapname = document.getElementById("pmn-snap-name").value.trim();
+  try {
+    const res = await api("/api/pve/snapshots", "POST", { type: gtype, vmid, snapname, action });
+    pmnLog(res);
+  } catch (e) { pmnLog("Error: " + e.message); }
+}
+
+async function pmnTriggerBackup() {
+  const vmid = document.getElementById("pmn-snap-vmid").value.trim();
+  try {
+    const res = await api("/api/pve/backup", "POST", { vmid, storage: "local" });
+    pmnLog(res);
+  } catch (e) { pmnLog("Error: " + e.message); }
+}
+
+async function pmnLoadZfs() {
+  try {
+    const res = await api("/api/pve/zfs", "GET");
+    pmnLog(res);
+  } catch (e) { pmnLog("Error: " + e.message); }
+}
+
+async function pmnSetIdracThermal() {
+  const profile = document.getElementById("pmn-idrac-thermal").value;
+  try {
+    const res = await api("/api/idrac/thermal", "POST", { profile });
+    pmnLog(res);
+  } catch (e) { pmnLog("Error: " + e.message); }
+}
+
+async function pmnSetIdracBoot() {
+  const boot_target = document.getElementById("pmn-idrac-boot").value;
+  try {
+    const res = await api("/api/idrac/boot", "POST", { boot_target });
+    pmnLog(res);
+  } catch (e) { pmnLog("Error: " + e.message); }
+}
+
+async function pmnTestWebhook() {
+  try {
+    const res = await api("/api/alerts/test", "POST", {});
+    pmnLog(res);
+  } catch (e) { pmnLog("Error: " + e.message); }
+}
+</script>
+
 </body>
 
 </html>

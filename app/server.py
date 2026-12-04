@@ -708,6 +708,33 @@ class ProxMockHandler(http.server.SimpleHTTPRequestHandler):
                 "avatar_initials": u.get("avatar_initials", ""),
                 "permissions": sess.get("permissions", {})
             })
+        if path == "/api/pve/snapshots":
+            sess = self.require_auth()
+            if not sess:
+                return
+            q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            node = q.get("node", [load_json(CONFIG_PATH, {}).get("proxmox", {}).get("node", "OliversNAS")])[0]
+            gtype = q.get("type", ["lxc"])[0]
+            vmid = q.get("vmid", [""])[0]
+            if not vmid:
+                return self.send_json(400, {"error": "Missing vmid"})
+            try:
+                snaps = pve_request(load_json(CONFIG_PATH, {}), f"/nodes/{node}/{gtype}/{vmid}/snapshot") or []
+                return self.send_json(200, {"snapshots": snaps})
+            except Exception as exc:
+                return self.send_json(500, {"error": str(exc)})
+        if path == "/api/pve/zfs":
+            sess = self.require_auth()
+            if not sess:
+                return
+            q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            node = q.get("node", [load_json(CONFIG_PATH, {}).get("proxmox", {}).get("node", "OliversNAS")])[0]
+            try:
+                pools = pve_request(load_json(CONFIG_PATH, {}), f"/nodes/{node}/disks/zfs") or []
+                stores = pve_request(load_json(CONFIG_PATH, {}), f"/nodes/{node}/storage") or []
+                return self.send_json(200, {"pools": pools, "storages": stores})
+            except Exception as exc:
+                return self.send_json(500, {"error": str(exc)})
         if path == "/api/update/check":
             sess = self.require_auth("can_manage_settings")
             if not sess:
@@ -1013,6 +1040,104 @@ class ProxMockHandler(http.server.SimpleHTTPRequestHandler):
                 "avatar_color": u.get("avatar_color", "#38bdf8"),
                 "avatar_initials": u.get("avatar_initials", "")
             })
+        if path == "/api/pve/snapshots":
+            sess = self.require_auth("can_manage_guests")
+            if not sess:
+                return
+            cfg = load_json(CONFIG_PATH, {})
+            node = body.get("node") or cfg.get("proxmox", {}).get("node", "OliversNAS")
+            gtype = body.get("type", "lxc")
+            vmid = str(body.get("vmid", "")).strip()
+            action = body.get("action", "create")
+            snapname = str(body.get("snapname", "")).strip()
+            if not vmid or not snapname:
+                return self.send_json(400, {"error": "vmid and snapname are required"})
+            try:
+                if action == "rollback":
+                    res = pve_request(cfg, f"/nodes/{node}/{gtype}/{vmid}/snapshot/{snapname}/rollback", method="POST")
+                else:
+                    res = pve_request(cfg, f"/nodes/{node}/{gtype}/{vmid}/snapshot", method="POST", data={"snapname": snapname, "description": body.get("description", "Created via ProxMock Nexus v2.0")})
+                record_audit(sess["username"], f"Snapshot {action}", f"{gtype}/{vmid} ({snapname})")
+                return self.send_json(200, {"ok": True, "result": res})
+            except Exception as exc:
+                return self.send_json(500, {"error": str(exc)})
+        if path == "/api/pve/backup":
+            sess = self.require_auth("can_manage_guests")
+            if not sess:
+                return
+            cfg = load_json(CONFIG_PATH, {})
+            node = body.get("node") or cfg.get("proxmox", {}).get("node", "OliversNAS")
+            vmid = str(body.get("vmid", "")).strip()
+            storage = body.get("storage", "local")
+            if not vmid:
+                return self.send_json(400, {"error": "vmid is required"})
+            try:
+                upid = pve_request(cfg, f"/nodes/{node}/vzdump", method="POST", data={"vmid": vmid, "storage": storage, "mode": body.get("mode", "snapshot"), "compress": body.get("compress", "zstd")})
+                record_audit(sess["username"], "Triggered Backup", f"Guest {vmid} -> {storage}")
+                return self.send_json(200, {"ok": True, "upid": upid})
+            except Exception as exc:
+                return self.send_json(500, {"error": str(exc)})
+        if path == "/api/pve/bulk-power":
+            sess = self.require_auth("can_manage_guests")
+            if not sess:
+                return
+            cfg = load_json(CONFIG_PATH, {})
+            node = body.get("node") or cfg.get("proxmox", {}).get("node", "OliversNAS")
+            action = body.get("action", "start")
+            targets = body.get("targets", [])
+            if action not in ("start", "stop", "reboot", "shutdown") or not isinstance(targets, list) or not targets:
+                return self.send_json(400, {"error": "Valid action and non-empty targets list required"})
+            results = []
+            for t in targets:
+                gtype = t.get("type", "lxc")
+                vmid = str(t.get("vmid", "")).strip()
+                if not vmid:
+                    continue
+                try:
+                    upid = pve_request(cfg, f"/nodes/{node}/{gtype}/{vmid}/status/{action}", method="POST")
+                    results.append({"vmid": vmid, "ok": True, "upid": upid})
+                except Exception as exc:
+                    results.append({"vmid": vmid, "ok": False, "error": str(exc)})
+            record_audit(sess["username"], f"Bulk {action}", f"{len(results)} guest(s)")
+            return self.send_json(200, {"ok": True, "results": results})
+        if path == "/api/idrac/thermal":
+            sess = self.require_auth("can_control_idrac")
+            if not sess:
+                return
+            profile = body.get("profile", "Default")
+            try:
+                res = idrac_request(load_json(CONFIG_PATH, {}), "/redfish/v1/Managers/iDRAC.Embedded.1/Attributes", method="PATCH", payload={"Attributes": {"ThermalProfile.1.ThermalProfile": profile}})
+                record_audit(sess["username"], "iDRAC Thermal Profile", profile)
+                return self.send_json(200, {"ok": True, "response": res})
+            except Exception as exc:
+                return self.send_json(500, {"error": str(exc)})
+        if path == "/api/idrac/boot":
+            sess = self.require_auth("can_control_idrac")
+            if not sess:
+                return
+            target = body.get("boot_target", "None")
+            try:
+                res = idrac_request(load_json(CONFIG_PATH, {}), "/redfish/v1/Systems/System.Embedded.1", method="PATCH", payload={"Boot": {"BootSourceOverrideTarget": target, "BootSourceOverrideEnabled": "Once" if target != "None" else "Disabled"}})
+                record_audit(sess["username"], "iDRAC Next Boot", target)
+                return self.send_json(200, {"ok": True, "response": res})
+            except Exception as exc:
+                return self.send_json(500, {"error": str(exc)})
+        if path == "/api/alerts/test":
+            sess = self.require_auth("can_manage_settings")
+            if not sess:
+                return
+            cfg = load_json(CONFIG_PATH, {})
+            url = (body.get("webhook_url") or cfg.get("alerts", {}).get("webhook_url") or "").strip()
+            if not url:
+                return self.send_json(400, {"error": "No webhook URL configured"})
+            try:
+                import urllib.request, json as _json
+                payload = _json.dumps({"content": "ProxMock Nexus v2.0.0 test alert triggered!", "text": "ProxMock Nexus v2.0.0 test alert triggered!"}).encode("utf-8")
+                req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json", "User-Agent": "ProxMock-Nexus/2.0.0"}, method="POST")
+                with urllib.request.urlopen(req, timeout=10) as resp:
+                    return self.send_json(200, {"ok": True, "status": resp.status})
+            except Exception as exc:
+                return self.send_json(500, {"error": str(exc)})
         if path == "/api/update/apply":
             sess = self.require_auth("can_manage_settings")
             if not sess:
