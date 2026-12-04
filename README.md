@@ -1,33 +1,21 @@
-# ProxMock Nexus
+**ProxMock Nexus** is a lightweight, zero-dependency Python control plane for managing **Proxmox VE** nodes, VMs, LXC containers, ZFS storage, and **Dell iDRAC** (Redfish) hardware from a single web interface.
 
-A lightweight, self-hosted control plane and dashboard for Proxmox VE and Dell iDRAC (Redfish), designed to run inside an LXC container with zero external Python dependencies.
+* **Author:** Oliver Doughty
+* **Repository:** [oliverdoughty5667-max/proxmock-nexu](https://github.com/oliverdoughty5667-max/proxmock-nexu)
+* **Current Release:** `v2.0.0`
 
-What It Does
+---
 
-Proxmox VE Monitoring & Control: View node CPU, RAM, storage pools, ZFS, services, VMs, and LXC containers with built-in request caching and pacing to prevent Proxmox API worker stalls.
-Browser Web Shell: Open interactive shells via Proxmox termproxy WebSockets.
-Dell iDRAC Telemetry: Monitor system health, power wattage, temperatures, fan RPMs, PSU status, UID LED state, and power controls.
-Access & Audit Controls: Manage user roles (Admin, Operator, Viewer), task and system logs, audit history, and webhook alerts.
-image
-image image image image
-What to Enter at Each Prompt
+## Features
 
-Container ID: Press Enter to use the CT number shown in brackets (or type another free number).
+* **Proxmox VE Management:** Live cluster/node telemetry, VM and LXC power controls, interactive shell access, snapshot creation/rollback, on-demand `vzdump` backups, bulk guest power actions, and ZFS pool health inspection.
+* **Dell iDRAC Redfish Control:** Real-time power consumption (watts), thermal sensors, fan speeds, PSU status, chassis indicator LED toggle, system power actions, thermal profile switching (`Default`, `Performance`, `MinimumPower`), and one-time next-boot overrides (`PXE`, `BIOS`, `Virtual CD`).
+* **Self-Service Profiles & RBAC:** Multi-user authentication with role-based permissions, custom display names, avatar initials/accent colors, and self-service password updates.
+* **In-App GitHub Updater:** Check for new commits on `main` and apply updates directly from **Settings -> Update from GitHub** while preserving local user accounts and configuration.
+* **Operations & Quality of Life:** Command palette (`Ctrl+K`), theme presets (`Dark Slate`, `Midnight OLED`, `High Contrast`), Wake-on-LAN magic packets, custom bookmarks, webhook alert testing, and JSON config backups.
 
-Container Hostname: Press Enter for proxmock (or type a name).
+---
 
-Rootfs Storage: Type local and press Enter (or press Enter if local is already shown).
+## Quick Install (Proxmox VE Host)
 
-Template Storage: Type local and press Enter (or press Enter if local is already shown).
-
-Network Bridge: Press Enter for vmbr0.
-
-IPv4 CIDR: Press Enter for dhcp (or enter a static IP like 192.168.1.180/24).
-
-Gateway IP: Press Enter to skip if using dhcp, or enter your gateway IP if using a static IP.
-
-# Download & Install (Proxmox VE Host)
-
-Run this single command as root in your Proxmox VE node shell to create a Debian 12 LXC container, set up a Proxmox API token, and start ProxMock Nexus:
-
-bash -c "$(curl -fsSL https://raw.githubusercontent.com/oliverdoughty5667-max/proxmock-nexu/main/install.sh)"
+Run the LXC installer script as `root` on your Proxmox VE host to provision a dedicated Debian container running `proxmock-nexus`:
