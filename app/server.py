@@ -1,3 +1,5 @@
+import subprocess
+import shutil
 #!/usr/bin/env python3
 import base64
 import collections
@@ -492,7 +494,6 @@ GITHUB_RAW_BASE = "https://raw.githubusercontent.com/oliverdoughty5667-max/proxm
 APP_VERSION = "2.0.0"
 
 def check_github_update():
-    import urllib.request, json
     req = urllib.request.Request(f"{GITHUB_REPO_API}/commits/main", headers={"User-Agent": "ProxMock-Nexus/2.0.0"})
     with urllib.request.urlopen(req, timeout=10) as resp:
         data = json.loads(resp.read().decode("utf-8"))
@@ -512,7 +513,6 @@ def check_github_update():
     }
 
 def apply_github_update():
-    import urllib.request, json, shutil, subprocess
     base_dir = os.path.dirname(os.path.abspath(__file__))
     backup_dir = "/tmp/proxmock_v2_backup"
     shutil.rmtree(backup_dir, ignore_errors=True)
@@ -1131,7 +1131,6 @@ class ProxMockHandler(http.server.SimpleHTTPRequestHandler):
             if not url:
                 return self.send_json(400, {"error": "No webhook URL configured"})
             try:
-                import urllib.request, json as _json
                 payload = _json.dumps({"content": "ProxMock Nexus v2.0.0 test alert triggered!", "text": "ProxMock Nexus v2.0.0 test alert triggered!"}).encode("utf-8")
                 req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json", "User-Agent": "ProxMock-Nexus/2.0.0"}, method="POST")
                 with urllib.request.urlopen(req, timeout=10) as resp:
